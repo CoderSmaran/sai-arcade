@@ -5,21 +5,25 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "tsc -p seed-keeper/tsconfig.json && vite build",
     "preview": "vite preview",
     "predeploy": "npm run build",
-    "deploy": "gh-pages -d dist"
+    "deploy": "gh-pages -d dist",
+    "typecheck": "tsc -p seed-keeper/tsconfig.json"
   },
   "dependencies": {
     "lucide-react": "^1.61.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "three": "0.186.1"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",
+    "@types/three": "0.186.0",
     "@vitejs/plugin-react": "^4.7.0",
     "gh-pages": "^6.3.0",
     "tailwindcss": "^4.3.3",
+    "typescript": "6.0.3",
     "vite": "^6.4.5"
   }
 }

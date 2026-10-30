@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import Lobby from './components/Lobby'
 import GameShell from './components/GameShell'
 import LeaderboardModal from './components/LeaderboardModal'
+import ExperienceToggle from './components/ExperienceToggle'
 import { getPlayer, setPlayer as savePlayer } from './lib/storage'
 import { isMuted, toggleMute } from './lib/audio'
 import { gameById } from './data/games'
@@ -26,6 +27,7 @@ export default function App() {
 
   return (
     <div className="relative z-10 min-h-screen">
+      <ExperienceToggle current="arcade" />
       {game ? (
         <GameShell
           key={game.id}

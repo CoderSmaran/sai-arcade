@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Pause, Play, RotateCcw, Volume2, VolumeX, Trophy, Timer, Heart } from 'lucide-react'
 import { DIFFICULTY_STYLE } from '../data/games'
 import { addScore, getScores } from '../lib/storage'
+import { fetchTop, isOnline, submitScore } from '../lib/leaderboard'
 import { sfx } from '../lib/audio'
 import ScoreTable from './ScoreTable'
 import Overlay from './Overlay'
@@ -19,11 +20,13 @@ export default function GameShell({ game, player, muted, onToggleMute, onExit, o
   const [result, setResult] = useState(null)
   const [shaking, setShaking] = useState(false)
   const shakeTimer = useRef(null)
+  const roundId = useRef(0)
 
   const Game = COMPONENTS[game.id]
 
   const restart = () => {
     sfx.click()
+    roundId.current++
     setResult(null)
     setPaused(false)
     setHud({ score: 0 })
@@ -35,10 +38,22 @@ export default function GameShell({ game, player, muted, onToggleMute, onExit, o
   const onGameOver = useCallback(
     (score, note) => {
       const final = Math.max(0, Math.round(score))
-      const { rank, id } = addScore(game.id, { name: player, score: final, difficulty: game.difficulty, note })
+      const entry = { name: player, score: final, difficulty: game.difficulty, note }
+      // Always keep a local copy (personal bests, offline play); also post to the global board when configured.
+      const { rank, id } = addScore(game.id, entry)
       sfx.gameOver()
-      setResult({ score: final, rank, id, note })
+      setResult({ score: final, note, rank, id, global: isOnline ? { status: 'saving' } : null })
       onScoreSaved()
+      if (!isOnline) return
+      const round = roundId.current
+      submitScore(game.id, entry)
+        .then(async ({ id: gid, rank: grank }) => {
+          const top = await fetchTop(game.id, 5)
+          if (round === roundId.current) setResult((r) => r && { ...r, global: { status: 'ready', id: gid, rank: grank, top } })
+        })
+        .catch(() => {
+          if (round === roundId.current) setResult((r) => r && { ...r, global: { status: 'error' } })
+        })
     },
     [game.id, game.difficulty, player, onScoreSaved],
   )
@@ -135,12 +150,7 @@ export default function GameShell({ game, player, muted, onToggleMute, onExit, o
               <p className="text-sm uppercase tracking-[0.3em] text-saffron">Round complete</p>
               <p className="text-glow text-5xl font-black text-gold">{result.score}</p>
               {result.note && <p className="text-sm text-white/70">{result.note}</p>}
-              <p className="text-sm text-white/80">
-                {result.rank ? <>You placed <b className="text-gold">#{result.rank}</b> on the leaderboard, {player}!</> : <>Well played, {player}. Keep practicing!</>}
-              </p>
-              <div className="glass w-full max-w-md rounded-2xl p-3">
-                <ScoreTable scores={getScores(game.id)} highlightId={result.id} limit={5} />
-              </div>
+              <ResultBoard result={result} player={player} gameId={game.id} />
               <div className="flex gap-2">
                 <button onClick={restart} className="rounded-xl bg-gradient-to-r from-saffron to-gold px-5 py-2 font-bold text-cosmic">
                   Play Again
@@ -184,5 +194,34 @@ function IconBtn({ children, onClick, label, disabled }) {
     >
       {children}
     </button>
+  )
+}
+
+function ResultBoard({ result, player, gameId }) {
+  const g = result.global
+  if (g?.status === 'saving') {
+    return <p className="text-sm text-white/70">Saving your score to the global leaderboard…</p>
+  }
+  const online = g?.status === 'ready'
+  const rank = online ? g.rank : result.rank
+  return (
+    <>
+      <p className="text-sm text-white/80">
+        {online ? (
+          <>You're <b className="text-gold">#{rank}</b> of all players worldwide, {player}!</>
+        ) : rank ? (
+          <>You placed <b className="text-gold">#{rank}</b> on this device's leaderboard, {player}!</>
+        ) : (
+          <>Well played, {player}. Keep practicing!</>
+        )}
+      </p>
+      {g?.status === 'error' && (
+        <p className="text-xs text-rose-200">Couldn't reach the global leaderboard; your score was saved on this device.</p>
+      )}
+      <div className="glass w-full max-w-md rounded-2xl p-3">
+        <p className="mb-1 text-left text-xs uppercase tracking-wider text-white/50">{online ? 'Top players' : 'This device'}</p>
+        <ScoreTable scores={online ? g.top : getScores(gameId)} highlightId={online ? g.id : result.id} limit={5} />
+      </div>
+    </>
   )
 }

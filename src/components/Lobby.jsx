@@ -3,6 +3,7 @@ import { Trophy, User, Volume2, VolumeX, Sparkles } from 'lucide-react'
 import { GAMES, DIFFICULTIES } from '../data/games'
 import { getGlobalTotal } from '../lib/storage'
 import { sfx } from '../lib/audio'
+import { isOnline } from '../lib/leaderboard'
 import GameCard from './GameCard'
 
 export default function Lobby({ player, setPlayer, muted, onToggleMute, onPlay, onOpenBoard, scoreVersion }) {
@@ -95,7 +96,7 @@ export default function Lobby({ player, setPlayer, muted, onToggleMute, onPlay, 
       </div>
 
       <footer className="mt-10 text-center text-sm text-white/40">
-        “Love all, serve all.” — scores are saved on this device.
+        “Love all, serve all.” — {isOnline ? 'scores are shared on the global leaderboard.' : 'scores are saved on this device.'}
       </footer>
     </div>
   )
