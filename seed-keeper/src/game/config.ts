@@ -9,6 +9,8 @@ export const STEADY_HEART = {
   tendBarePlotMaxPerPlot: 3,
   /** Cap on the total from tending bare plots, so watering alone can't decide the ending. */
   tendBarePlotTotalCap: 10,
+  /** Choosing to keep watering the stubborn plot in Level 1. */
+  keepTending: 2,
   callKapiBack: 1,
   helpVillager: 2,
   replantAfterStorm: 5,
@@ -19,6 +21,20 @@ export const STEADY_HEART = {
   takeMerchantDeal: -5,
   /** Inviting the merchant to plant is only offered at or above this score. */
   inviteMerchantMinScore: 20,
+} as const
+
+/** Level pacing. */
+export const LEVEL1 = {
+  /** Fruit needed to finish Level 1. */
+  exitFruit: 30,
+  /** Ravi and Meena join once the Steady Heart reaches this. */
+  kidsJoinAt: 6,
+  /** Seconds after the first watering before Kapi digs up a bare seed. */
+  kapiDigAfter: 25,
+  /** Seconds to call Kapi back before the seed is damaged. */
+  kapiCallWindow: 7,
+  /** After this many seconds, bare plots bloom more readily so no one gets stuck. */
+  helpAfter: 240,
 } as const
 
 /** Ending thresholds (inclusive lower bounds). */
@@ -32,6 +48,26 @@ export const FRUIT = {
   /** The counter is clamped below this in normal play: the goal is never reachable, by design. */
   hardCap: 92,
   sproutChance: 0.6,
+} as const
+
+/** Garden timings (seconds) and yields. */
+export const GARDEN = {
+  /** Time after watering before the sprout roll happens. */
+  sproutDelay: 4,
+  /** Chance a bare (already-failed) plot sprouts on a later watering. Stubborn plots never do. */
+  lateBloomChance: 0.35,
+  sproutAnimation: 2.5,
+  growTime: 14,
+  /** Moisture lost per second (1 = freshly watered). */
+  dryRate: 1 / 32,
+  /** Seconds a growing plant can stay completely dry before it wilts. */
+  wiltAfterDry: 18,
+  fruitInterval: 5,
+  fruitPerPlot: 8,
+  weedInterval: 13,
+  waterCanSize: 5,
+  /** How close Mitra must be to use something (plus the object's own radius). */
+  reach: 1.3,
 } as const
 
 /** World layout, in world units (1 unit ≈ 1 metre). The map is about 60 × 60. */

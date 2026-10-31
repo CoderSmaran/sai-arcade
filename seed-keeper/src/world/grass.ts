@@ -1,4 +1,5 @@
 import { Color, ConeGeometry, DynamicDrawUsage, InstancedMesh, Matrix4, MeshStandardMaterial, Quaternion, Euler, Vector3 } from 'three'
+import { worldRandom } from '../engine/random'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { RENDER, WORLD } from '../game/config'
 import { gradeMaterial, shaderTime } from '../engine/colorGrade'
@@ -47,16 +48,16 @@ export function buildGrass(): InstancedMesh {
   const c = new Color()
   let n = 0
   for (let tries = 0; n < RENDER.grassCount && tries < RENDER.grassCount * 6; tries++) {
-    const x = (Math.random() * 2 - 1) * (WORLD.walkHalf + 4)
-    const z = (Math.random() * 2 - 1) * (WORLD.walkHalf + 4)
+    const x = (worldRandom.next() * 2 - 1) * (WORLD.walkHalf + 4)
+    const z = (worldRandom.next() * 2 - 1) * (WORLD.walkHalf + 4)
     const s = surfaceAt(x, z)
     if (s !== 'grass' && s !== 'hill') continue
     if (obstacles.some((o) => Math.hypot(o.x - x, o.z - z) < o.r)) continue
-    const scale = 0.7 + Math.random() * 0.8
-    q.setFromEuler(new Euler(0, Math.random() * Math.PI * 2, 0))
+    const scale = 0.7 + worldRandom.next() * 0.8
+    q.setFromEuler(new Euler(0, worldRandom.next() * Math.PI * 2, 0))
     m.compose(new Vector3(x, terrainHeight(x, z) - 0.02, z), q, new Vector3(scale, scale, scale))
     mesh.setMatrixAt(n, m)
-    c.setHSL(0.22 + Math.random() * 0.06, 0.5, 0.36 + Math.random() * 0.12)
+    c.setHSL(0.22 + worldRandom.next() * 0.06, 0.5, 0.36 + worldRandom.next() * 0.12)
     mesh.setColorAt(n, c)
     n++
   }

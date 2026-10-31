@@ -13,6 +13,7 @@ import {
   PlaneGeometry,
   SphereGeometry,
 } from 'three'
+import { worldRandom } from '../engine/random'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { WORLD } from '../game/config'
 import { gradeMaterial, shaderTime } from '../engine/colorGrade'
@@ -50,7 +51,7 @@ export interface Village {
   clouds: Group
 }
 
-const rand = (a: number, b: number) => a + Math.random() * (b - a)
+const rand = worldRandom.range
 
 export function buildVillage(): Village {
   const root = new Group()
@@ -105,10 +106,10 @@ function buildTerrain(): Mesh {
         : surface === 'field' ? PALETTE.field
           : surface === 'riverbed' ? PALETTE.sand
             : surface === 'hill' ? PALETTE.hill
-              : Math.random() < 0.5 ? PALETTE.grass : PALETTE.grassDark,
+              : worldRandom.next() < 0.5 ? PALETTE.grass : PALETTE.grassDark,
     )
     if (surface === 'hill') c.offsetHSL(0.01 * cy, 0, Math.min(0.12, cy * 0.012))
-    const k = 1 + (Math.random() - 0.5) * 0.08
+    const k = 1 + (worldRandom.next() - 0.5) * 0.08
     for (let v = 0; v < 3; v++) {
       colors[(i + v) * 3] = c.r * k
       colors[(i + v) * 3 + 1] = c.g * k
@@ -215,8 +216,8 @@ function buildTulsiHut(b: SceneryBuilder) {
   const y = terrainHeight(x, z)
   // Porch platform, posts and a little roof
   b.add(new BoxGeometry(4.2, 0.25, 1.8), PALETTE.clay, { position: [x, y + 0.12, z + 2.9] }, 0.06)
-  for (const px of [-1.9, 1.9]) b.add(new CylinderGeometry(0.1, 0.12, 1.75, 6), PALETTE.woodDark, { position: [x + px, y + 0.95, z + 3.6] })
-  b.add(new BoxGeometry(4.6, 0.14, 2.2), PALETTE.thatch, { position: [x, y + 2.05, z + 2.95], rotation: [0.18, 0, 0] }, 0.1)
+  for (const px of [-1.9, 1.9]) b.add(new CylinderGeometry(0.1, 0.12, 2.25, 6), PALETTE.woodDark, { position: [x + px, y + 1.2, z + 3.6] })
+  b.add(new BoxGeometry(4.6, 0.14, 2.2), PALETTE.thatch, { position: [x, y + 2.4, z + 2.85], rotation: [0.16, 0, 0] }, 0.1)
   // The clay seed jar on the porch
   b.add(new SphereGeometry(0.42, 8, 6), PALETTE.clay, { position: [x + 1.2, y + 0.62, z + 3.0], scale: [1, 1.15, 1] }, 0.06)
   b.add(new CylinderGeometry(0.2, 0.26, 0.22, 8), PALETTE.terracotta, { position: [x + 1.2, y + 1.08, z + 3.0] })
@@ -226,16 +227,18 @@ function buildTulsiHut(b: SceneryBuilder) {
   addObstacle(x, z + 3, 1.1)
 }
 
-function buildVillagerHuts(b: SceneryBuilder) {
-  const huts: [number, number, number, number][] = [
+/** Villager huts: x, z, radius, door facing. Villagers sit in front of these doors. */
+export const VILLAGER_HUTS: [number, number, number, number][] = [
     [-19, -10, 1.7, 0.2],
     [-2, -13, 1.6, 0],
     [5, -11.5, 1.8, -0.15],
     [-20, 3, 1.6, Math.PI / 2],
     [21, -14, 1.7, -0.6],
     [21, 8, 1.6, -1.2],
-  ]
-  huts.forEach(([x, z, r, f], i) => {
+]
+
+function buildVillagerHuts(b: SceneryBuilder) {
+  VILLAGER_HUTS.forEach(([x, z, r, f], i) => {
     hut(b, x, z, r, f, i % 2 ? 0xd98a5c : PALETTE.terracotta)
     // Haystack and clay pots beside some huts
     const y = terrainHeight(x + r + 1, z)
@@ -395,7 +398,7 @@ function scatterTreesAndRocks(b: SceneryBuilder) {
   // Riverside stones and reeds
   for (let i = 0; i < 30; i++) {
     const z = rand(-WORLD.half, WORLD.half)
-    const side = Math.random() < 0.5 ? -1 : 1
+    const side = worldRandom.next() < 0.5 ? -1 : 1
     const x = riverX(z) + side * (WORLD.river.halfWidth + rand(0.3, 1.0))
     if (Math.abs(z - BRIDGE.z) < 2.5) continue
     const y = terrainHeight(x, z)

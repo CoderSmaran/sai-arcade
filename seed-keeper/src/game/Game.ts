@@ -1,0 +1,378 @@
+import { Mesh, MeshBasicMaterial, Raycaster, RingGeometry, Timer, Vector2, Vector3 } from 'three'
+import { createStage } from '../engine/renderer'
+import { FollowCamera } from '../engine/camera'
+import { Input } from '../engine/input'
+import { grade, setSaturation, shaderTime } from '../engine/colorGrade'
+import { audio } from '../engine/audio'
+import { Particles } from '../engine/particles'
+import { buildVillage, type Village } from '../world/village'
+import { buildGrass, wind } from '../world/grass'
+import { Lighting, TIMES_OF_DAY, type TimeOfDayName } from '../world/lighting'
+import { Garden, type Plot, type PlotAction } from '../world/plots'
+import { groundHeight } from '../world/terrain'
+import { People } from '../characters/people'
+import { addControlsHint, addExperienceSwitch, createOverlayRoot, DebugOverlay } from '../ui/overlay'
+import { Hud } from '../ui/hud'
+import { GARDEN, WORLD } from './config'
+import { GameState } from './GameState'
+import { Interaction } from './interaction'
+import { Player } from './player'
+import { Dialogue } from '../dialogue/Dialogue'
+import { KapiBrain } from '../characters/kapiBrain'
+
+const ACTION_LABEL: Record<PlotAction, string> = {
+  plant: 'Plant a seed',
+  water: 'Water',
+  weed: 'Pull the weed',
+  replant: 'Replant',
+  cover: 'Cover the seedling',
+}
+
+/**
+ * Owns every system and runs the frame loop. Levels (later milestones) drive the story
+ * by calling into this object: moving people, setting objectives, starting dialogue.
+ */
+export class Game {
+  readonly app: HTMLElement
+  readonly ui: HTMLElement
+  readonly renderer
+  readonly scene
+  readonly state = new GameState()
+  readonly village: Village
+  readonly lighting: Lighting
+  readonly particles: Particles
+  readonly garden: Garden
+  readonly people: People
+  readonly player: Player
+  readonly follow: FollowCamera
+  readonly input: Input
+  readonly interaction = new Interaction()
+  readonly hud: Hud
+  readonly debug: DebugOverlay | null
+  readonly dialogue: Dialogue
+  readonly kapiBrain: KapiBrain
+  private readonly hint: HTMLElement
+  /** Set once the player has learned to move (after the Prologue); the controls hint stays hidden. */
+  hintRetired = false
+  private readonly marker: Mesh
+  private readonly focus = new Vector3()
+  private readonly timer = new Timer()
+  private readonly frameHooks: ((dt: number) => void)[] = []
+  /** Gardening actions are only offered once Tulsi has handed over the seeds. */
+  gardeningEnabled = false
+  private walkedFor = 0
+  /** Last frame's delta time, for level scripts that count game time. */
+  lastDt = 0
+  /** Colour recovery: the world's saturation eases toward this value. */
+  targetSaturation = 1
+  private birdTimer = 4
+
+  constructor() {
+    this.app = document.getElementById('app')!
+    const { renderer, scene } = createStage(this.app)
+    this.renderer = renderer
+    this.scene = scene
+    this.ui = createOverlayRoot(this.app)
+    addExperienceSwitch(this.ui)
+    this.hint = addControlsHint(this.ui)
+    const params = new URLSearchParams(location.search)
+    this.debug = params.has('debug') ? new DebugOverlay(this.ui) : null
+
+    this.village = buildVillage()
+    scene.add(this.village.root)
+    scene.add(buildGrass())
+    this.lighting = new Lighting(scene)
+    this.particles = new Particles(scene)
+    this.garden = new Garden(scene, (n) => this.state.addFruit(n))
+    this.people = new People(scene)
+
+    const spawn = params.has('debug') && params.get('spawn')?.split(',').map(Number)
+    this.player = new Player(spawn ? spawn[0] : WORLD.garden.x - 2, spawn ? spawn[1] : WORLD.garden.z - 9)
+    scene.add(this.player.figure.root)
+    this.player.can.visible = false
+
+    this.follow = new FollowCamera(window.innerWidth / window.innerHeight)
+    this.follow.yaw = spawn && spawn.length > 2 ? spawn[2] : 0.35
+    this.updateFocus()
+    this.follow.snap(this.focus)
+
+    this.input = new Input(renderer.domElement, this.ui)
+    this.hud = new Hud(this.ui, this.state)
+    this.marker = new Mesh(new RingGeometry(0.25, 0.4, 20), new MeshBasicMaterial({ color: 0xfff1c4, transparent: true, opacity: 0, depthWrite: false }))
+    this.marker.rotation.x = -Math.PI / 2
+    this.marker.visible = false
+    scene.add(this.marker)
+
+    this.dialogue = new Dialogue(this)
+    this.kapiBrain = new KapiBrain(this)
+    this.registerGardenInteractions()
+    this.garden.onEvent((e, plot) => {
+      const y = groundHeight(plot.x, plot.z)
+      if (e === 'sprouted') {
+        audio.chime()
+        this.particles.sparkle(plot.x, y, plot.z)
+        this.state.remember('sprout', plot.x, plot.z)
+      } else if (e === 'tendBare') {
+        // Watering a plot that hasn't sprouted: sincere effort with no visible reward.
+        this.state.heart('tendBarePlot', plot.id)
+      } else if (e === 'fruit') {
+        this.particles.burst(plot.x, y + 0.9, plot.z, { count: 6, color: [0xffb35c, 0xe8562e], speed: 0.4, up: 1.2, gravity: 0.5, life: 0.9, glow: true })
+      }
+    })
+    this.bindInput()
+    this.bindDebug()
+    window.addEventListener('resize', () => {
+      renderer.setSize(window.innerWidth, window.innerHeight)
+      this.follow.resize(window.innerWidth / window.innerHeight)
+    })
+  }
+
+  /** Run something every frame (levels use this for their own logic). Returns an unsubscribe function. */
+  onFrame(fn: (dt: number) => void): () => void {
+    this.frameHooks.push(fn)
+    return () => {
+      const i = this.frameHooks.indexOf(fn)
+      if (i >= 0) this.frameHooks.splice(i, 1)
+    }
+  }
+
+  setTimeOfDay(name: TimeOfDayName, seconds = 2): void {
+    this.lighting.setTime(name, seconds)
+  }
+
+  start(): void {
+    this.renderer.setAnimationLoop((t) => this.frame(t))
+  }
+
+  // ---------------------------------------------------------------------------
+  // Gardening
+
+  /** Grandmother Tulsi hands over seeds and her old watering can. */
+  giveTools(seeds: number): void {
+    this.state.seeds = seeds
+    this.state.waterMax = GARDEN.waterCanSize
+    this.state.refill()
+    this.player.can.visible = true
+    this.hud.showTools(true)
+  }
+
+  /** Turn on planting / watering / weeding (optionally handing over tools first). */
+  enableGardening(seeds?: number): void {
+    if (seeds !== undefined) this.giveTools(seeds)
+    this.gardeningEnabled = true
+  }
+
+  private registerGardenInteractions(): void {
+    for (const plot of this.garden.plots) this.registerPlot(plot)
+    const w = WORLD.well
+    this.interaction.add({
+      id: 'well',
+      position: new Vector3(w.x, 0, w.z),
+      radius: 1.25,
+      label: () => (this.gardeningEnabled && !this.state.unlimitedWater && this.state.water < this.state.waterMax ? 'Refill the watering can' : null),
+      act: () =>
+        this.player.perform('water', 1.0, w, () => {
+          this.state.refill()
+          audio.refill()
+          this.particles.splash(w.x, groundHeight(w.x, w.z) + 0.8, w.z)
+        }),
+    })
+  }
+
+  /** Plots are re-registered whenever the field changes size. */
+  registerPlot(plot: Plot): void {
+    this.interaction.add({
+      id: `plot:${plot.id}`,
+      position: new Vector3(plot.x, 0, plot.z),
+      radius: 0.85,
+      hit: [plot.group],
+      label: () => {
+        if (!this.gardeningEnabled || plot.claimed) return null
+        const action = plot.action(this.garden.storm)
+        return action ? ACTION_LABEL[action] : null
+      },
+      act: () => {
+        const action = plot.action(this.garden.storm)
+        if (action) this.doPlotAction(plot, action)
+      },
+    })
+  }
+
+  refreshPlotInteractions(): void {
+    for (const plot of this.garden.plots) this.registerPlot(plot)
+  }
+
+  doPlotAction(plot: Plot, action: PlotAction): void {
+    const y = groundHeight(plot.x, plot.z)
+    const at = { x: plot.x, z: plot.z }
+    const g = this.garden
+    switch (action) {
+      case 'plant':
+      case 'replant':
+        if (!this.state.useSeed()) {
+          this.hud.toast('No seeds left.')
+          audio.sad()
+          return
+        }
+        this.player.perform('kneel', 0.9, at, () => {
+          plot.plantSeed()
+          audio.dig()
+          this.particles.dust(plot.x, y, plot.z)
+          this.state.remember('plant', plot.x, plot.z)
+          g.emit(action === 'plant' ? 'planted' : 'replanted', plot)
+        })
+        break
+      case 'water':
+        if (!this.state.useWater()) {
+          this.hud.toast('The can is empty. Refill it at the well 🪣')
+          audio.sad()
+          return
+        }
+        this.player.perform('water', 0.9, at, () => {
+          const tendingBare = plot.waterIt()
+          audio.splash()
+          this.particles.splash(plot.x, y, plot.z)
+          this.state.remember(tendingBare ? 'tendBare' : 'water', plot.x, plot.z)
+          if (tendingBare) g.emit('tendBare', plot)
+          g.emit('watered', plot)
+        })
+        break
+      case 'weed':
+        this.player.perform('kneel', 0.8, at, () => {
+          plot.pullWeed()
+          audio.pluck()
+          this.particles.leaves(plot.x, y, plot.z)
+          this.state.remember('weed', plot.x, plot.z)
+          g.emit('weeded', plot)
+        })
+        break
+      case 'cover':
+        this.player.perform('kneel', 0.9, at, () => {
+          plot.coverIt()
+          audio.pluck()
+          g.emit('covered', plot)
+        })
+        break
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Input
+
+  private bindInput(): void {
+    this.input.onInteract(() => this.useCurrent())
+    this.hud.onPrompt = () => {
+      audio.unlock()
+      this.useCurrent()
+    }
+    const raycaster = new Raycaster()
+    const ndc = new Vector2()
+    this.input.onTap(({ x, y }) => {
+      audio.unlock()
+      if (this.player.frozen || this.player.busy) return
+      // Tapped something usable? Walk over and use it.
+      const item = this.interaction.pick(x, y, this.follow.camera)
+      if (item) {
+        if (this.interaction.inReach(item, this.player.position)) item.act()
+        else {
+          const p = this.player.position
+          const d = Math.hypot(item.position.x - p.x, item.position.z - p.z)
+          const stop = (item.radius + GARDEN.reach * 0.6) / d
+          this.player.walkTo(new Vector3(item.position.x - (item.position.x - p.x) * stop, 0, item.position.z - (item.position.z - p.z) * stop), () => {
+            if (this.interaction.inReach(item, this.player.position) && item.label()) item.act()
+          })
+        }
+        return
+      }
+      ndc.set((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1)
+      raycaster.setFromCamera(ndc, this.follow.camera)
+      const hit = raycaster.intersectObject(this.village.terrain, false)[0]
+      if (!hit) return
+      this.player.walkTo(hit.point)
+      this.marker.position.set(hit.point.x, groundHeight(hit.point.x, hit.point.z) + 0.05, hit.point.z)
+      ;(this.marker.material as MeshBasicMaterial).opacity = 0.9
+    })
+    window.addEventListener('keydown', () => audio.unlock(), { once: true })
+  }
+
+  private useCurrent(): void {
+    if (this.player.frozen || this.player.busy) return
+    this.interaction.current?.act()
+  }
+
+  private bindDebug(): void {
+    if (!this.debug) return
+    const names = Object.keys(TIMES_OF_DAY) as TimeOfDayName[]
+    window.addEventListener('keydown', (e) => {
+      const n = Number(e.key)
+      if (e.altKey && n >= 1 && n <= names.length) this.setTimeOfDay(names[n - 1], 1.5)
+      if (e.key === '[') this.targetSaturation = Math.max(0, this.targetSaturation - 0.1)
+      if (e.key === ']') this.targetSaturation = Math.min(1, this.targetSaturation + 0.1)
+    })
+  }
+
+  // ---------------------------------------------------------------------------
+  // Frame loop
+
+  private updateFocus(): void {
+    this.focus.set(this.player.position.x, this.player.position.y + 1.1, this.player.position.z)
+  }
+
+  private frame(time: number): void {
+    this.timer.update(time)
+    const dt = Math.min(0.05, this.timer.getDelta())
+    this.lastDt = dt
+    shaderTime.value += dt
+    setSaturation(grade.value + (this.targetSaturation - grade.value) * Math.min(1, dt * 0.8))
+    this.state.tick(dt)
+
+    const orbit = this.input.consumeOrbit()
+    this.follow.orbit(orbit.dx, orbit.dy, orbit.zoom)
+    this.player.update(dt, this.input, this.follow.yaw)
+    this.kapiBrain.update(dt)
+    this.people.update(dt)
+    this.garden.update(dt)
+    this.particles.update(dt)
+    for (const fn of [...this.frameHooks]) fn(dt)
+
+    this.updateFocus()
+    this.follow.update(this.focus, dt)
+    this.lighting.update(dt, this.focus)
+
+    // Interaction prompt
+    this.interaction.update(this.player.position, this.player.heading)
+    const current = this.player.frozen || this.player.busy ? null : this.interaction.current
+    this.hud.setPrompt(current ? current.label() : null)
+    this.hud.update(dt)
+
+    // Ambient life: clouds, the swing, birdsong in good weather, the tap marker
+    for (const cloud of this.village.clouds.children) {
+      cloud.position.x += cloud.userData.speed * dt * (1 + wind.value * 4)
+      if (cloud.position.x > 70) cloud.position.x = -70
+    }
+    this.village.swing.rotation.z = Math.sin(shaderTime.value * 1.1) * (0.12 + wind.value * 0.3)
+    this.birdTimer -= dt
+    if (this.birdTimer <= 0) {
+      this.birdTimer = 3 + Math.random() * 6
+      if (wind.value < 0.5 && grade.value > 0.5) audio.bird()
+    }
+    const markerMat = this.marker.material as MeshBasicMaterial
+    markerMat.opacity = Math.max(0, markerMat.opacity - dt * (this.player.target ? 0.3 : 2))
+    this.marker.visible = markerMat.opacity > 0.01
+
+    if (this.player.speed > 1) this.walkedFor += dt
+    // Fade the controls hint after a little walking, and whenever an action prompt needs the space.
+    this.hint.style.opacity = this.hintRetired || this.walkedFor > 4 || current || this.dialogue.active ? '0' : '1'
+
+    this.debug?.update(dt, {
+      level: this.state.level,
+      mode: this.state.mode,
+      'steady heart': this.state.steadyHeart,
+      fruit: this.state.fruit,
+      pos: `${this.player.position.x.toFixed(1)}, ${this.player.position.z.toFixed(1)}`,
+      saturation: grade.value.toFixed(2),
+      calls: this.renderer.info.render.calls,
+    })
+    this.renderer.render(this.scene, this.follow.camera)
+  }
+}

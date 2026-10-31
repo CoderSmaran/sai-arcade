@@ -11,7 +11,22 @@ A retro-spiritual mini-game hub inspired by Sathya Sai teachings (Sathya, Dharma
 
 ### 🌱 The Seed Keeper (3D, in progress)
 
-A gentle 3D story game about Bhagavad Gita 2.47, on its own page of the same site (`/seed-keeper/`, or use the switch at the top). Built with Three.js + TypeScript; every model, sound and colour is generated in code. Source lives in `seed-keeper/src/`, and all tunable numbers (scoring, ending thresholds, world layout, camera, performance) are in `seed-keeper/src/game/config.ts`. Add `?debug` to the address for an FPS / position overlay; in debug mode keys 1–5 preview each time of day and `[` / `]` change the colour grade.
+A gentle 3D story game about Bhagavad Gita 2.47, on its own page of the same site (`/seed-keeper/`, or use the switch at the top). You chase a visible Fruit Counter while the game quietly measures a hidden **Steady Heart** score of sincere, steady effort. Built with Three.js + TypeScript; every model, sound and colour is generated in code, so it runs straight after `npm install`.
+
+**Playable so far:** the Prologue (*The Empty Jar*) and Level 1 (*Planting*). Levels 2–4, the title/mode screens and the endings are still to come.
+
+**Useful addresses** (append to `/seed-keeper/`):
+
+| Add | Does |
+| --- | --- |
+| `?mode=sprouts` / `gardener` / `seeker` | Pick the age mode (until the mode-select screen exists) |
+| `?debug` | Shows FPS and the hidden Steady Heart; `[` / `]` change the colour grade; Alt+1–5 preview each time of day |
+| `?level=1` | Start at Level 1 |
+| `?debug&spawn=x,z,yaw` | Start Mitra somewhere specific |
+
+**Tuning:** every number worth balancing lives in `seed-keeper/src/game/config.ts`: Steady Heart points per action (and the cap on tending bare plots), ending thresholds, the fruit hard cap, garden timings and yields, Level 1 pacing, camera and performance settings. All dialogue is in `seed-keeper/src/dialogue/lines.ts`, with a version of each line per age mode.
+
+**Code map:** `engine/` (renderer, camera, input, audio, particles), `world/` (terrain, village, plots, lighting, grass), `characters/` (procedural figures, Kapi, the merchant's cart, Kapi's behaviour), `dialogue/`, `levels/`, `ui/`, `game/` (Game loop, GameState, config, player, interaction), `save.ts`.
 
 React + Vite + Tailwind CSS v4, canvas games on `requestAnimationFrame`, Web Audio synth SFX, scores in `localStorage`.
 

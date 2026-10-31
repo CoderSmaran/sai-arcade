@@ -1,4 +1,5 @@
 import { BufferAttribute, BufferGeometry, Color, Euler, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Vector3 } from 'three'
+import { worldRandom } from '../engine/random'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { gradeMaterial } from '../engine/colorGrade'
 
@@ -40,7 +41,7 @@ export class SceneryBuilder {
     const colors = new Float32Array(count * 3)
     tmpColor.set(color)
     for (let i = 0; i < count; i += 3) {
-      const k = jitter ? 1 + (Math.random() - 0.5) * jitter : 1
+      const k = jitter ? 1 + (worldRandom.next() - 0.5) * jitter : 1
       for (let v = 0; v < 3; v++) {
         colors[(i + v) * 3] = tmpColor.r * k
         colors[(i + v) * 3 + 1] = tmpColor.g * k
