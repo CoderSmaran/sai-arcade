@@ -9,24 +9,23 @@ A retro-spiritual mini-game hub inspired by Sathya Sai teachings (Sathya, Dharma
 | ⚡ Dharma Reflex | Medium | 45s clicker — virtues build combos, vices cost points |
 | 🛡️ Cyber Dharma | Advanced | Triage threats with Patch/Firewall/Verify/Quarantine (keys 1–4) |
 
-### 🌱 The Seed Keeper (3D, in progress)
+### 🌱 The Seed Keeper (3D)
 
-A gentle 3D story game about Bhagavad Gita 2.47, on its own page of the same site (`/seed-keeper/`, or use the switch at the top). You chase a visible Fruit Counter while the game quietly measures a hidden **Steady Heart** score of sincere, steady effort. Built with Three.js + TypeScript; every model, sound and colour is generated in code, so it runs straight after `npm install`.
+A gentle three-minute 3D garden story with one message: **Bhagavad Gita 2.47**, "You have a right to your actions, but never to their fruits." It lives on its own page of the same site (`/seed-keeper/`, or use the switch at the top). Built with Three.js + TypeScript; every model, sound and colour is generated in code.
 
-**Story:** Prologue (*The Empty Jar*), Level 1 (*Planting*), Level 2 (*The Storm*), Level 3 (*The Golden Merchant*) and Level 4 (*The Harvest*) with three endings and "Replay a level". Each level opens with a verse from the Bhagavad Gita. Press **H** for how to play and **M** for the map. Still to come: title and mode-select screens, the pause/settings menu, reflection screens and final polish.
+**Three levels**, chosen on the first screen:
 
-**Useful addresses** (append to `/seed-keeper/`):
+| Level | For | What changes |
+| --- | --- | --- |
+| 🌱 Little Sprouts | Little kids (5–9) | Simple taps, short sentences, unlimited water, no way to fail; the storm is just wind |
+| 🧑‍🌾 Gardener | Older kids and teens | Limited watering can, a real storm, a real choice, a reflection question at the end |
+| 🕉️ Seeker | Adults | Everything in Gardener plus inner thoughts, the verse in Sanskrit, a note on Arjuna, and a journal question |
 
-| Add | Does |
-| --- | --- |
-| `?mode=sprouts` / `gardener` / `seeker` | Pick the age mode (until the mode-select screen exists) |
-| `?debug` | Shows FPS and the hidden Steady Heart; `[` / `]` change the colour grade; Alt+1–5 preview each time of day |
-| `?level=N` | Start at level N (0–4) |
-| `?debug&spawn=x,z,yaw` | Start Mitra somewhere specific |
+**The day:** plant and water (some seeds sprout, some don't) → a storm takes half the garden → choose to replant or walk away → the Fruit Counter (goal 20, always just out of reach) dissolves and the hidden **Steady Heart** score is revealed → the verse. Press **H** for how to play and **M** for the map.
 
-**Tuning:** every number worth balancing lives in `seed-keeper/src/game/config.ts`: Steady Heart points per action (and the cap on tending bare plots), ending thresholds, the fruit hard cap, garden timings and yields, Level 1 pacing, camera and performance settings. All dialogue is in `seed-keeper/src/dialogue/lines.ts`, with a version of each line per age mode.
+**Useful addresses** (append to `/seed-keeper/`): `?mode=sprouts|gardener|seeker` skips the level menu; `?debug` shows the hidden Steady Heart.
 
-**Code map:** `engine/` (renderer, camera, input, audio, particles), `world/` (terrain, village, plots, lighting, grass), `characters/` (procedural figures, Kapi, the merchant's cart, Kapi's behaviour), `dialogue/`, `levels/`, `ui/`, `game/` (Game loop, GameState, config, player, interaction), `save.ts`.
+**Tuning:** every number worth balancing (scoring, ending thresholds, fruit goal, phase timings, garden speed) lives in `seed-keeper/src/game/config.ts`. All dialogue is in `seed-keeper/src/dialogue/lines.ts`, with a version of each line per level. The story script is `seed-keeper/src/levels/day.ts`.
 
 React + Vite + Tailwind CSS v4, canvas games on `requestAnimationFrame`, Web Audio synth SFX, scores in `localStorage`.
 

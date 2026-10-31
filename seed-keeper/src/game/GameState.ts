@@ -5,15 +5,9 @@ export type Mode = 'sprouts' | 'gardener' | 'seeker'
 /** A reason the Steady Heart changed; values come from STEADY_HEART in config.ts. */
 export type HeartReason =
   | 'tendBarePlot'
-  | 'keepTending'
-  | 'callKapiBack'
-  | 'helpVillager'
+  | 'protectPlant'
   | 'replantAfterStorm'
-  | 'declineMerchant'
-  | 'inviteMerchant'
-  | 'ripOutPlot'
   | 'walkAwayAfterStorm'
-  | 'takeMerchantDeal'
 
 /** Something worth remembering for the Level 2 flashback ("your best moments"). */
 export interface Moment {
@@ -48,6 +42,7 @@ export class GameState {
   readonly journal: { level: number; prompt: string; text: string }[] = []
   private tendBareCount = new Map<string, number>()
   private tendBareTotal = 0
+  private protectCount = 0
   private listeners: Listener[] = []
   private heartListeners: ((amount: number, reason: HeartReason) => void)[] = []
   private clock = 0
@@ -115,6 +110,10 @@ export class GameState {
    */
   heart(reason: HeartReason, plotId?: string): number {
     let amount: number = STEADY_HEART[reason]
+    if (reason === 'protectPlant') {
+      if (this.protectCount >= STEADY_HEART.protectPlantCap) return 0
+      this.protectCount++
+    }
     if (reason === 'tendBarePlot') {
       const id = plotId ?? 'unknown'
       const used = this.tendBareCount.get(id) ?? 0

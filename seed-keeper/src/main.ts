@@ -1,28 +1,38 @@
 import './style.css'
 import { Game } from './game/Game'
 import type { Mode } from './game/GameState'
-import { playFrom } from './levels/LevelManager'
-import { loadLevelStart } from './save'
+import { playDay } from './levels/day'
+import { chooseLevel } from './ui/levelSelect'
+import { showEndScreen } from './ui/finale'
 
 /**
  * The Seed Keeper — entry point.
- * All five levels are playable. Until the title and mode-select screens arrive (milestone 9),
- * the age mode comes from the address: ?mode=sprouts | gardener | seeker.
- * ?level=N starts at a level (restoring the score you had when you first reached it, if any);
+ * Pick one of three levels (Little Sprouts, Gardener, Seeker), then play a three-minute day in
+ * the garden that ends with Bhagavad Gita 2.47. ?mode=sprouts|gardener|seeker skips the menu;
  * ?debug shows the hidden Steady Heart.
  */
 const game = new Game()
 const params = new URLSearchParams(location.search)
-const level = Math.max(0, Math.min(4, Number(params.get('level') ?? 0)))
-
-// Rewind to the saved state at the start of that level ("Replay a level").
-const snapshot = level > 0 ? loadLevelStart(level) : null
-if (snapshot) game.state.restore(snapshot)
-
-const mode = params.get('mode')
-if (mode === 'sprouts' || mode === 'gardener' || mode === 'seeker') game.state.mode = mode as Mode
-
 if (params.has('debug')) (window as unknown as { game: Game }).game = game
-
 game.start()
-void playFrom(game, level)
+
+async function run(): Promise<void> {
+  const fromUrl = params.get('mode')
+  const mode: Mode = fromUrl === 'sprouts' || fromUrl === 'gardener' || fromUrl === 'seeker' ? fromUrl : await chooseLevel(game.ui)
+  game.state.mode = mode
+  game.state.changed()
+  await playDay(game)
+  showEndScreen(
+    game.ui,
+    game.state.ending,
+    mode,
+    () => {
+      location.search = `?mode=${mode}`
+    },
+    () => {
+      location.search = ''
+    },
+  )
+}
+
+void run()

@@ -12,7 +12,7 @@ export class HelpPanel {
     this.el.innerHTML = `
       <div class="help-inner">
         <h2>🌱 How to play</h2>
-        <p class="help-goal">Bring the dry village of Vrindagram back to life. Plant seeds, water them, and look after the garden. Grow fruit, but keep your eyes open: the Fruit Counter may not be the only thing that counts.</p>
+        <p class="help-goal">Bring the dry village of Vrindagram back to life. Plant seeds, water them, and look after the garden. Try to grow 20 fruit, and keep going when a storm comes. Keep your eyes open: the Fruit Counter may not be the only thing that counts.</p>
         <div class="help-cols">
           <section>
             <h3>${touch ? 'Touch controls' : 'Controls'}</h3>
@@ -36,7 +36,6 @@ export class HelpPanel {
             <ul class="help-icons">
               <li><span>🫘</span> Empty plot: plant a seed</li>
               <li><span>💧</span> Thirsty: needs water</li>
-              <li><span>✋</span> A weed is choking it: pull it</li>
               <li><span>🥀</span> Wilted: water brings it back</li>
               <li><span>🌱</span> Damaged: replant it</li>
             </ul>
@@ -48,10 +47,10 @@ export class HelpPanel {
             <li>Your watering can holds a few splashes. Refill it at the <b>well</b> 🪣 beside the field.</li>
             <li>Some seeds sprout and some don't, no matter what. Your part is the tending.</li>
             <li>Watch the <b>monkey</b> 🐒. How he behaves tells you something about how you're doing.</li>
+            <li>In the storm, <b>cover</b> small seedlings and <b>tie</b> tall plants.</li>
             <li>The <b>map</b> 🗺️ shows where to go next (the gold star).</li>
           </ul>
         </section>
-        <blockquote class="help-quote">“Perform action, being steadfast in yoga, abandoning attachment and balanced in success and failure. Evenness of mind is called yoga.”<cite>— Bhagavad Gita 2.48</cite></blockquote>
         <button type="button" class="help-close">Let's go!</button>
       </div>`
     ui.appendChild(this.el)

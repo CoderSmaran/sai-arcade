@@ -1,32 +1,6 @@
 import type { Ending, Mode } from '../game/GameState'
-import { VERSE } from '../dialogue/lines'
+import { REFLECTION, VERSE } from '../dialogue/lines'
 import { ENDINGS } from '../game/config'
-
-/** Warm, soft-edged filter used for the Level 2 flashback, plus a caption line. */
-export class Flashback {
-  private readonly filter: HTMLElement
-  private readonly caption: HTMLElement
-
-  constructor(ui: HTMLElement) {
-    this.filter = document.createElement('div')
-    this.filter.className = 'flashback-filter hidden'
-    this.caption = document.createElement('div')
-    this.caption.className = 'flashback-caption hidden'
-    ui.append(this.filter, this.caption)
-  }
-
-  set(on: boolean): void {
-    this.filter.classList.toggle('hidden', !on)
-    this.caption.classList.toggle('hidden', !on)
-  }
-
-  say(text: string): void {
-    this.caption.textContent = text
-    this.caption.classList.remove('show')
-    void this.caption.offsetWidth
-    this.caption.classList.add('show')
-  }
-}
 
 /** The Fruit Counter breaks into glowing motes that drift away. */
 export function dissolveIntoParticles(ui: HTMLElement, from: Element | null): void {
@@ -110,23 +84,44 @@ export function showVerse(ui: HTMLElement, mode: Mode): Promise<void> {
   })
 }
 
-/** After any ending: replay Level 2 or 3 to try other choices, or start again. */
-export function showEndScreen(ui: HTMLElement, ending: Ending, onReplay: (level: number) => void, onRestart: () => void): void {
+/** After the ending: a reflection (Gardener) or journal question (Seeker), then play again or pick another level. */
+export function showEndScreen(ui: HTMLElement, ending: Ending, mode: Mode, onPlayAgain: () => void, onChooseLevel: () => void): void {
   const el = document.createElement('div')
   el.className = 'end-screen'
+  const reflection = mode === 'sprouts'
+    ? '<p class="end-note">⭐ You\'re a Seed Keeper! Do your best, then let it go.</p>'
+    : mode === 'gardener'
+      ? `<p class="end-reflect"><b>Think about it:</b> ${REFLECTION.gardener}</p>`
+      : `<label class="end-reflect"><b>Your journal:</b> ${REFLECTION.seeker}<textarea rows="3" placeholder="Write a thought (it stays on this device)…"></textarea></label>`
   el.innerHTML = `
     <div class="end-inner">
       <div class="title-kicker">The End</div>
       <div class="end-title">${ENDING_NAMES[ending]}</div>
-      <p class="end-note">No ending is a failure. Want to see what other choices would grow?</p>
+      ${reflection}
       <div class="end-buttons">
-        <button type="button" data-level="2">Replay Level 2: The Storm</button>
-        <button type="button" data-level="3">Replay Level 3: The Golden Merchant</button>
-        <button type="button" class="secondary" data-restart>Play again from the start</button>
+        <button type="button" data-again>Play again</button>
+        <button type="button" class="secondary" data-choose>Choose another level</button>
       </div>
       <p class="end-credit">Inspired by the Bhagavad Gita, chapter 2, verse 47.</p>
     </div>`
   ui.appendChild(el)
-  el.querySelectorAll<HTMLButtonElement>('button[data-level]').forEach((b) => b.addEventListener('click', () => onReplay(Number(b.dataset.level))))
-  el.querySelector('[data-restart]')!.addEventListener('click', onRestart)
+  const journal = el.querySelector('textarea')
+  const saveJournal = () => {
+    if (!journal?.value.trim()) return
+    try {
+      const all = JSON.parse(localStorage.getItem('seedKeeper:journal') ?? '[]') as { text: string; date: string }[]
+      all.push({ text: journal.value.trim(), date: new Date().toISOString() })
+      localStorage.setItem('seedKeeper:journal', JSON.stringify(all.slice(-30)))
+    } catch {
+      // not saved
+    }
+  }
+  el.querySelector('[data-again]')!.addEventListener('click', () => {
+    saveJournal()
+    onPlayAgain()
+  })
+  el.querySelector('[data-choose]')!.addEventListener('click', () => {
+    saveJournal()
+    onChooseLevel()
+  })
 }
