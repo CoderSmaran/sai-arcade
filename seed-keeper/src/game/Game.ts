@@ -7,17 +7,23 @@ import { audio } from '../engine/audio'
 import { Particles } from '../engine/particles'
 import { buildVillage, type Village } from '../world/village'
 import { buildGrass, wind } from '../world/grass'
+import { buildFarlands } from '../world/farlands'
 import { Lighting, TIMES_OF_DAY, type TimeOfDayName } from '../world/lighting'
 import { Garden, type Plot, type PlotAction } from '../world/plots'
 import { groundHeight } from '../world/terrain'
 import { People } from '../characters/people'
 import { addControlsHint, addExperienceSwitch, createOverlayRoot, DebugOverlay } from '../ui/overlay'
 import { Hud } from '../ui/hud'
+import { HelpPanel } from '../ui/help'
+import { Minimap } from '../ui/minimap'
 import { GARDEN, WORLD } from './config'
 import { GameState } from './GameState'
 import { Interaction } from './interaction'
 import { Player } from './player'
 import { Dialogue } from '../dialogue/Dialogue'
+import { Weather } from '../world/weather'
+import { buildFestival } from '../world/festival'
+import type { Group } from 'three'
 import { KapiBrain } from '../characters/kapiBrain'
 
 const ACTION_LABEL: Record<PlotAction, string> = {
@@ -26,6 +32,8 @@ const ACTION_LABEL: Record<PlotAction, string> = {
   weed: 'Pull the weed',
   replant: 'Replant',
   cover: 'Cover the seedling',
+  tie: 'Tie the stem',
+  harvest: 'Pick the fruit',
 }
 
 /**
@@ -48,9 +56,15 @@ export class Game {
   readonly input: Input
   readonly interaction = new Interaction()
   readonly hud: Hud
+  readonly help: HelpPanel
+  readonly minimap: Minimap
+  /** Debug-only game speed (?debug&speed=3), used by automated tests. */
+  private readonly timeScale: number
   readonly debug: DebugOverlay | null
   readonly dialogue: Dialogue
   readonly kapiBrain: KapiBrain
+  readonly weather: Weather
+  readonly festival: Group
   private readonly hint: HTMLElement
   /** Set once the player has learned to move (after the Prologue); the controls hint stays hidden. */
   hintRetired = false
@@ -81,6 +95,7 @@ export class Game {
     this.village = buildVillage()
     scene.add(this.village.root)
     scene.add(buildGrass())
+    buildFarlands(scene)
     this.lighting = new Lighting(scene)
     this.particles = new Particles(scene)
     this.garden = new Garden(scene, (n) => this.state.addFruit(n))
@@ -98,11 +113,17 @@ export class Game {
 
     this.input = new Input(renderer.domElement, this.ui)
     this.hud = new Hud(this.ui, this.state)
+    this.minimap = new Minimap(this.ui, this)
+    this.help = new HelpPanel(this.ui)
+    this.timeScale = params.has('debug') ? Math.max(1, Math.min(4, Number(params.get('speed') ?? 1))) : 1
+    this.buildCornerButtons()
     this.marker = new Mesh(new RingGeometry(0.25, 0.4, 20), new MeshBasicMaterial({ color: 0xfff1c4, transparent: true, opacity: 0, depthWrite: false }))
     this.marker.rotation.x = -Math.PI / 2
     this.marker.visible = false
     scene.add(this.marker)
 
+    this.weather = new Weather(scene, this.ui, this.lighting)
+    this.festival = buildFestival(scene)
     this.dialogue = new Dialogue(this)
     this.kapiBrain = new KapiBrain(this)
     this.registerGardenInteractions()
@@ -188,11 +209,11 @@ export class Game {
       hit: [plot.group],
       label: () => {
         if (!this.gardeningEnabled || plot.claimed) return null
-        const action = plot.action(this.garden.storm)
+        const action = plot.action(this.garden.storm, this.garden.harvest)
         return action ? ACTION_LABEL[action] : null
       },
       act: () => {
-        const action = plot.action(this.garden.storm)
+        const action = plot.action(this.garden.storm, this.garden.harvest)
         if (action) this.doPlotAction(plot, action)
       },
     })
@@ -246,6 +267,22 @@ export class Game {
           g.emit('weeded', plot)
         })
         break
+      case 'tie':
+        this.player.perform('kneel', 0.9, at, () => {
+          plot.tieIt()
+          audio.pluck()
+          this.state.remember('help', plot.x, plot.z)
+          g.emit('tied', plot)
+        })
+        break
+      case 'harvest':
+        this.player.perform('kneel', 0.8, at, () => {
+          plot.harvestIt()
+          audio.chime()
+          this.particles.burst(plot.x, y + 0.8, plot.z, { count: 14, color: [0xffb35c, 0xe8562e, 0xffd166], speed: 0.8, up: 2, gravity: 2, life: 1, glow: true })
+          g.emit('harvested', plot)
+        })
+        break
       case 'cover':
         this.player.perform('kneel', 0.9, at, () => {
           plot.coverIt()
@@ -295,8 +332,42 @@ export class Game {
     window.addEventListener('keydown', () => audio.unlock(), { once: true })
   }
 
+  /** ❓ and 🗺️ buttons, plus the H and M keys. Mitra waits while either panel is open. */
+  private buildCornerButtons(): void {
+    const bar = document.createElement('div')
+    bar.className = 'corner-buttons'
+    bar.innerHTML = '<button type="button" title="How to play (H)" aria-label="How to play">❓</button><button type="button" title="Map (M)" aria-label="Map">🗺️</button>'
+    this.ui.appendChild(bar)
+    const [helpBtn, mapBtn] = bar.querySelectorAll('button')
+    helpBtn.addEventListener('click', () => this.help.toggle())
+    mapBtn.addEventListener('click', () => this.minimap.toggleBig())
+    window.addEventListener('keydown', (e) => {
+      if (this.dialogue?.active) return
+      if (e.code === 'KeyH') this.help.toggle()
+      if (e.code === 'KeyM') this.minimap.toggleBig()
+      if (e.code === 'Escape') {
+        if (this.help.open) this.help.close()
+        if (this.minimap.bigOpen) this.minimap.toggleBig()
+      }
+    })
+    // First visit: show how to play.
+    try {
+      if (!localStorage.getItem('seedKeeper:helpSeen')) {
+        localStorage.setItem('seedKeeper:helpSeen', '1')
+        this.help.show()
+      }
+    } catch {
+      this.help.show()
+    }
+  }
+
+  /** True while a full-screen panel (help or the big map) is open. */
+  get panelOpen(): boolean {
+    return this.help.open || this.minimap.bigOpen
+  }
+
   private useCurrent(): void {
-    if (this.player.frozen || this.player.busy) return
+    if (this.player.frozen || this.player.busy || this.panelOpen) return
     this.interaction.current?.act()
   }
 
@@ -320,7 +391,7 @@ export class Game {
 
   private frame(time: number): void {
     this.timer.update(time)
-    const dt = Math.min(0.05, this.timer.getDelta())
+    const dt = Math.min(0.05, this.timer.getDelta()) * this.timeScale
     this.lastDt = dt
     shaderTime.value += dt
     setSaturation(grade.value + (this.targetSaturation - grade.value) * Math.min(1, dt * 0.8))
@@ -328,7 +399,10 @@ export class Game {
 
     const orbit = this.input.consumeOrbit()
     this.follow.orbit(orbit.dx, orbit.dy, orbit.zoom)
+    const panelFreeze = this.panelOpen && !this.player.frozen
+    if (panelFreeze) this.player.frozen = true
     this.player.update(dt, this.input, this.follow.yaw)
+    if (panelFreeze) this.player.frozen = false
     this.kapiBrain.update(dt)
     this.people.update(dt)
     this.garden.update(dt)
@@ -338,12 +412,15 @@ export class Game {
     this.updateFocus()
     this.follow.update(this.focus, dt)
     this.lighting.update(dt, this.focus)
+    this.weather.update(dt, this.focus)
 
     // Interaction prompt
     this.interaction.update(this.player.position, this.player.heading)
     const current = this.player.frozen || this.player.busy ? null : this.interaction.current
     this.hud.setPrompt(current ? current.label() : null)
     this.hud.update(dt)
+    this.minimap.update(dt)
+    this.minimap.setHidden(this.dialogue.active)
 
     // Ambient life: clouds, the swing, birdsong in good weather, the tap marker
     for (const cloud of this.village.clouds.children) {

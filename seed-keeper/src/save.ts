@@ -34,6 +34,24 @@ export function clearSave(): void {
   }
 }
 
+/** A snapshot of the state at the start of each level, so "Replay a level" can rewind to it. */
+export function saveLevelStart(level: number, state: GameState): void {
+  try {
+    localStorage.setItem(`seedKeeper:levelStart:${level}`, JSON.stringify(state.snapshot()))
+  } catch {
+    // not persisted
+  }
+}
+
+export function loadLevelStart(level: number): SaveData | null {
+  try {
+    const raw = localStorage.getItem(`seedKeeper:levelStart:${level}`)
+    return raw ? (JSON.parse(raw) as SaveData) : null
+  } catch {
+    return null
+  }
+}
+
 export function loadSettingsRaw<T>(): Partial<T> {
   try {
     return JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') as Partial<T>

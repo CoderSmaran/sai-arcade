@@ -7,11 +7,11 @@ import { SceneryBuilder } from './builder'
 import { terrainHeight } from './terrain'
 
 export type PlotState = 'empty' | 'planted' | 'watered' | 'sprouting' | 'growing' | 'fruiting' | 'wilted' | 'destroyed'
-export type PlotAction = 'plant' | 'water' | 'weed' | 'replant' | 'cover'
+export type PlotAction = 'plant' | 'water' | 'weed' | 'replant' | 'cover' | 'tie' | 'harvest'
 /** Scripted destiny for a plot: normal luck, never sprouts, or always sprouts. */
 export type PlotFate = 'normal' | 'stubborn' | 'bloom'
 
-export type GardenEvent = 'planted' | 'watered' | 'tendBare' | 'sprouted' | 'stayedBare' | 'fruit' | 'wilted' | 'weeded' | 'covered' | 'replanted'
+export type GardenEvent = 'planted' | 'watered' | 'tendBare' | 'sprouted' | 'stayedBare' | 'fruit' | 'wilted' | 'weeded' | 'covered' | 'replanted' | 'tied' | 'harvested'
 
 // ---- Shared geometry and materials (built once, reused by every plot)
 
@@ -53,6 +53,11 @@ const WEED = shared((b) => {
     b.add(new ConeGeometry(0.05, 0.42, 3), 0x3d5a2a, { position: [Math.cos(a) * 0.1, 0.32, Math.sin(a) * 0.1], rotation: [Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5] })
   }
 })
+const STAKE = shared((b) => {
+  b.add(new CylinderGeometry(0.03, 0.035, 1.2, 4), 0x8a5a36, { position: [0.18, 0.6, 0.1] })
+  b.add(new CylinderGeometry(0.06, 0.06, 0.05, 6), 0xd9b25f, { position: [0.12, 0.55, 0.06] })
+  b.add(new CylinderGeometry(0.06, 0.06, 0.05, 6), 0xd9b25f, { position: [0.12, 0.85, 0.06] })
+})
 const COVER = shared((b) => {
   b.add(new ConeGeometry(0.95, 0.7, 4, 1, true), 0xd9b25f, { position: [0, 0.48, 0], rotation: [0, Math.PI / 4, 0] }, 0.15)
 })
@@ -78,6 +83,10 @@ export class Plot {
   weeds = 0
   moisture = 0
   covered = false
+  /** Stem tied to a stake against the storm wind. */
+  tied = false
+  /** Fruit picked at the harvest festival. */
+  harvested = false
   fruitGiven = 0
   /** How many times this plot has been watered while bare. */
   bareWaterCount = 0
@@ -92,6 +101,7 @@ export class Plot {
   private readonly fruits = instance(FRUITS)
   private readonly weed = instance(WEED)
   private readonly cover = instance(COVER, true)
+  private readonly stake = instance(STAKE)
   readonly icon = new Icon(0.5)
 
   constructor(readonly id: string, readonly x: number, readonly z: number) {
@@ -101,16 +111,22 @@ export class Plot {
     this.mound.position.y = 0.06
     this.mound.receiveShadow = true
     this.mound.rotation.y = worldRandom.range(0, 1)
-    this.group.add(this.mound, this.seed, this.sprout, this.plant, this.fruits, this.weed, this.cover, this.icon.sprite)
+    this.group.add(this.mound, this.seed, this.sprout, this.plant, this.fruits, this.weed, this.cover, this.stake, this.icon.sprite)
     this.icon.sprite.position.y = 1.7
     this.weed.position.set(0.35, 0, -0.3)
     this.refresh()
   }
 
   /** What Mitra can do here right now (or null). */
-  action(storm: boolean): PlotAction | null {
+  action(storm: boolean, harvest = false): PlotAction | null {
+    if (harvest) return this.state === 'fruiting' && !this.harvested ? 'harvest' : null
+    if (storm) {
+      // In the storm: cover small seedlings, tie up taller plants. (No watering in the rain.)
+      if (!this.covered && (this.state === 'sprouting' || this.state === 'planted' || this.state === 'watered')) return 'cover'
+      if (!this.tied && (this.state === 'growing' || this.state === 'fruiting')) return 'tie'
+      return null
+    }
     if (this.weeds > 0 && this.state !== 'destroyed') return 'weed'
-    if (storm && !this.covered && (this.state === 'sprouting' || this.state === 'growing' || this.state === 'planted' || this.state === 'watered')) return 'cover'
     switch (this.state) {
       case 'empty': return 'plant'
       case 'destroyed': return 'replant'
@@ -131,6 +147,8 @@ export class Plot {
     this.moisture = 0
     this.bare = false
     this.bareWaterCount = 0
+    this.tied = false
+    this.harvested = false
     this.fruitGiven = 0
     this.refresh()
   }
@@ -161,6 +179,17 @@ export class Plot {
     this.refresh()
   }
 
+  tieIt(): void {
+    this.tied = true
+    this.refresh()
+  }
+
+  /** Pick this plant's fruit at the harvest. */
+  harvestIt(): void {
+    this.harvested = true
+    this.refresh()
+  }
+
   uncover(): void {
     this.covered = false
     this.refresh()
@@ -170,6 +199,7 @@ export class Plot {
     this.state = 'destroyed'
     this.weeds = 0
     this.covered = false
+    this.tied = false
     this.moisture = 0
     this.refresh()
   }
@@ -268,9 +298,10 @@ export class Plot {
     this.plant.rotation.set(s === 'destroyed' ? 1.4 : s === 'wilted' ? 0.35 : 0, 0, 0)
     if (s === 'growing' && this.timer === 0) this.plant.scale.setScalar(0.35)
     if (s === 'fruiting' || s === 'wilted' || s === 'destroyed') this.plant.scale.setScalar(1)
-    this.fruits.visible = s === 'fruiting'
+    this.fruits.visible = s === 'fruiting' && !this.harvested
     this.weed.visible = this.weeds > 0
     this.cover.visible = this.covered
+    this.stake.visible = this.tied && (s === 'growing' || s === 'fruiting')
     this.refreshIcon()
   }
 
@@ -294,6 +325,7 @@ export class Garden {
   private weedTimer = 0
   weedsEnabled = true
   storm = false
+  harvest = false
   private listeners: ((e: GardenEvent, plot: Plot) => void)[] = []
 
   constructor(scene: Scene, private readonly addFruit: (n: number) => void) {

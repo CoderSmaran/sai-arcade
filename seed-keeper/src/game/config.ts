@@ -26,15 +26,15 @@ export const STEADY_HEART = {
 /** Level pacing. */
 export const LEVEL1 = {
   /** Fruit needed to finish Level 1. */
-  exitFruit: 30,
+  exitFruit: 20,
   /** Ravi and Meena join once the Steady Heart reaches this. */
-  kidsJoinAt: 6,
+  kidsJoinAt: 4,
   /** Seconds after the first watering before Kapi digs up a bare seed. */
-  kapiDigAfter: 25,
+  kapiDigAfter: 40,
   /** Seconds to call Kapi back before the seed is damaged. */
-  kapiCallWindow: 7,
+  kapiCallWindow: 10,
   /** After this many seconds, bare plots bloom more readily so no one gets stuck. */
-  helpAfter: 240,
+  helpAfter: 120,
 } as const
 
 /** Ending thresholds (inclusive lower bounds). */
@@ -55,19 +55,19 @@ export const GARDEN = {
   /** Time after watering before the sprout roll happens. */
   sproutDelay: 4,
   /** Chance a bare (already-failed) plot sprouts on a later watering. Stubborn plots never do. */
-  lateBloomChance: 0.35,
+  lateBloomChance: 0.5,
   sproutAnimation: 2.5,
-  growTime: 14,
+  growTime: 10,
   /** Moisture lost per second (1 = freshly watered). */
-  dryRate: 1 / 32,
+  dryRate: 1 / 45,
   /** Seconds a growing plant can stay completely dry before it wilts. */
-  wiltAfterDry: 18,
-  fruitInterval: 5,
+  wiltAfterDry: 30,
+  fruitInterval: 4,
   fruitPerPlot: 8,
-  weedInterval: 13,
-  waterCanSize: 5,
+  weedInterval: 25,
+  waterCanSize: 8,
   /** How close Mitra must be to use something (plus the object's own radius). */
-  reach: 1.3,
+  reach: 1.6,
 } as const
 
 /** World layout, in world units (1 unit ≈ 1 metre). The map is about 60 × 60. */

@@ -16,7 +16,7 @@ export class FollowCamera {
   override: { position: Vector3; lookAt: Vector3 } | null = null
 
   constructor(aspect: number) {
-    this.camera = new PerspectiveCamera(CAMERA.fov, aspect, 0.1, 400)
+    this.camera = new PerspectiveCamera(CAMERA.fov, aspect, 0.1, 800)
   }
 
   orbit(dx: number, dy: number, zoom: number): void {

@@ -1,8 +1,8 @@
 import { WORLD } from '../game/config'
 import { roadZ } from '../world/terrain'
-import { LEVEL0 } from '../dialogue/lines'
+import { LEVEL0, GITA_QUOTES } from '../dialogue/lines'
 import { showTitleCard } from '../ui/titleCard'
-import { cameraPath, wait } from './helpers'
+import { cameraPath, until, wait } from './helpers'
 import { fluteWhileNear, talkTo } from './common'
 import type { Level } from './types'
 
@@ -41,13 +41,14 @@ export const level0: Level = {
     g.kapiBrain.script()
     const stopFlute = fluteWhileNear(g)
 
-    await showTitleCard(g.ui, this.kicker, this.title)
+    await until(g, () => !g.panelOpen)
+    await showTitleCard(g.ui, this.kicker, this.title, 3, GITA_QUOTES[this.id])
     await g.dialogue.say(LEVEL0.opening)
 
     // --- Walk to Grandmother Tulsi
     const mobile = window.matchMedia('(pointer: coarse)').matches
-    g.hud.setObjective(g.state.mode === 'sprouts' ? 'Go and see Grandmother Tulsi 👵🏽' : `Walk to Grandmother Tulsi's hut${mobile ? ' (use the joystick or tap the ground)' : ' (WASD / arrow keys)'}`)
-    await talkTo(g, 'tulsi', people.tulsi, 'Talk to Grandmother Tulsi')
+    g.hud.setObjective(g.state.mode === 'sprouts' ? 'Go and see Grandmother 👵🏽' : `Walk to Grandmother's hut${mobile ? ' (use the joystick or tap the ground)' : ' (WASD / arrow keys)'}`)
+    await talkTo(g, 'tulsi', people.tulsi, 'Talk to Grandmother')
     g.hud.setObjective(null)
     await g.dialogue.say(LEVEL0.tulsi, people.tulsi)
     g.giveTools(9)

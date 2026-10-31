@@ -22,14 +22,14 @@ export interface Choice {
 }
 
 export const SPEAKERS: Record<SpeakerId, { name: string; icon: string }> = {
-  mitra: { name: 'Mitra', icon: '🧒🏽' },
-  thought: { name: 'Mitra (thinking)', icon: '💭' },
-  sarathi: { name: 'Sarathi', icon: '🪈' },
-  tulsi: { name: 'Grandmother Tulsi', icon: '👵🏽' },
-  kapi: { name: 'Kapi', icon: '🐒' },
-  dhanpal: { name: 'Dhanpal', icon: '👳🏽‍♂️' },
-  ravi: { name: 'Ravi', icon: '👦🏽' },
-  meena: { name: 'Meena', icon: '👧🏽' },
+  mitra: { name: 'You', icon: '🧒🏽' },
+  thought: { name: 'You (thinking)', icon: '💭' },
+  sarathi: { name: 'The Guide', icon: '🪈' },
+  tulsi: { name: 'Grandmother', icon: '👵🏽' },
+  kapi: { name: 'The Monkey', icon: '🐒' },
+  dhanpal: { name: 'The Merchant', icon: '👳🏽‍♂️' },
+  ravi: { name: 'Village Boy', icon: '👦🏽' },
+  meena: { name: 'Village Girl', icon: '👧🏽' },
   villager: { name: 'Villager', icon: '🧑🏽‍🌾' },
   narrator: { name: '', icon: '📖' },
 }

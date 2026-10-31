@@ -27,6 +27,8 @@ export const TIMES_OF_DAY = {
   golden: { skyTop: 0x6aa5d8, skyBottom: 0xffd79a, fog: 0xf3d6a6, fogNear: 35, fogFar: 110, sun: 0xffc977, sunIntensity: 2.7, sunDirection: [0.6, 0.45, 0.4], hemiSky: 0xffe2b5, hemiGround: 0x7b5a35, hemiIntensity: 1.1 },
   /** Level 4: festival sunset. */
   sunset: { skyTop: 0x5a4d8c, skyBottom: 0xff9a5c, fog: 0xe89a74, fogNear: 30, fogFar: 100, sun: 0xff9d57, sunIntensity: 2.2, sunDirection: [0.8, 0.22, 0.2], hemiSky: 0xffb38a, hemiGround: 0x5b3d2e, hemiIntensity: 1.0 },
+  /** Level 2's "walk away" scene: rainy night. */
+  night: { skyTop: 0x0f1630, skyBottom: 0x2a3150, fog: 0x1d2440, fogNear: 10, fogFar: 50, sun: 0x8fa3d6, sunIntensity: 0.45, sunDirection: [-0.3, 0.8, 0.4], hemiSky: 0x4a5a8a, hemiGround: 0x1a1a22, hemiIntensity: 0.7 },
 } satisfies Record<string, TimeOfDay>
 
 export type TimeOfDayName = keyof typeof TIMES_OF_DAY
@@ -43,6 +45,7 @@ export class Lighting {
   private duration = 1
   private readonly target = new Vector3()
   private dir: [number, number, number] = [0, 1, 0]
+  private baseHemi = 1
 
   constructor(private scene: Scene) {
     this.sun.castShadow = true
@@ -59,19 +62,21 @@ export class Lighting {
     scene.add(this.sun, this.sun.target, this.hemi)
 
     this.sky = new Mesh(
-      new SphereGeometry(220, 24, 12),
+      new SphereGeometry(380, 24, 12),
       new ShaderMaterial({
         side: BackSide,
         depthWrite: false,
         fog: false,
-        uniforms: { top: { value: new Color() }, bottom: { value: new Color() } },
+        uniforms: { top: { value: new Color() }, bottom: { value: new Color() }, horizon: { value: new Color() } },
         vertexShader: `varying float vH; void main() { vH = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
         fragmentShader: `uniform vec3 top;
           uniform vec3 bottom;
+          uniform vec3 horizon;
           varying float vH;
           void main() {
-            float t = smoothstep(-0.1, 0.6, vH);
-            gl_FragColor = vec4(mix(bottom, top, t), 1.0);
+            vec3 sky = mix(bottom, top, smoothstep(0.02, 0.6, vH));
+            // At and below the horizon the sky becomes the fog colour, so far-off land melts into it.
+            gl_FragColor = vec4(mix(horizon, sky, smoothstep(-0.02, 0.14, vH)), 1.0);
             #include <colorspace_fragment>
           }`,
       }),
@@ -128,6 +133,7 @@ export class Lighting {
     this.dir = t.sunDirection
     this.sky.material.uniforms.top.value.set(t.skyTop)
     this.sky.material.uniforms.bottom.value.set(t.skyBottom)
+    this.sky.material.uniforms.horizon.value.set(t.fog)
     const fog = this.scene.fog as Fog
     fog.color.set(t.fog)
     fog.near = t.fogNear
@@ -137,5 +143,11 @@ export class Lighting {
     this.hemi.color.set(t.hemiSky)
     this.hemi.groundColor.set(t.hemiGround)
     this.hemi.intensity = t.hemiIntensity
+    this.baseHemi = t.hemiIntensity
+  }
+
+  /** Brighten the sky light for a lightning flash (0 = none, 1 = full flash). */
+  flash(k: number): void {
+    this.hemi.intensity = this.baseHemi + 1.2 * k
   }
 }

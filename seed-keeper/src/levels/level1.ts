@@ -1,5 +1,5 @@
 import { LEVEL1 as PACE, WORLD } from '../game/config'
-import { LEVEL1 } from '../dialogue/lines'
+import { LEVEL1, GITA_QUOTES } from '../dialogue/lines'
 import type { Game } from '../game/Game'
 import type { Actor } from '../characters/actor'
 import type { Plot, PlotFate } from '../world/plots'
@@ -37,13 +37,14 @@ export const level1: Level = {
     g.kapiBrain.release()
 
     // Scripted luck: some plots will bloom, some take their time, one is stubborn.
-    const fates: PlotFate[] = ['bloom', 'bloom', 'bloom', 'stubborn', 'normal', 'normal', 'normal', 'normal', 'normal']
+    // Level 1 is gentle: most plots are sure to sprout; one is stubborn (a story moment), a few are left to luck.
+    const fates: PlotFate[] = ['bloom', 'bloom', 'bloom', 'stubborn', 'bloom', 'bloom', 'normal', 'normal', 'normal']
     const shuffled = [...garden.plots].sort(() => Math.random() - 0.5)
     shuffled.forEach((p, i) => (p.fate = fates[i] ?? 'normal'))
     // The stubborn plot is never one that's already sprouted (e.g. from a save).
     const stubborn = shuffled[3]
 
-    await showTitleCard(g.ui, this.kicker, this.title)
+    await showTitleCard(g.ui, this.kicker, this.title, 3, GITA_QUOTES[this.id])
     await g.dialogue.say(LEVEL1.start, people.sarathi)
 
     // --- Objectives that follow what the player is doing
@@ -114,7 +115,7 @@ export const level1: Level = {
       if (state.seeds === 0 && alive < 3 && state.fruit < PACE.exitFruit && garden.count((p) => p.state === 'empty') > 0) {
         state.seeds += 3
         state.changed()
-        g.hud.toast(sprouts ? 'Grandmother Tulsi found 3 more seeds! 🫘' : 'Grandmother Tulsi found three more seeds in her shawl.')
+        g.hud.toast(sprouts ? 'Grandmother found 3 more seeds! 🫘' : 'Grandmother found three more seeds in her shawl.')
       }
     }))
 
@@ -146,13 +147,13 @@ async function kapiDigEvent(g: Game, plot: Plot): Promise<void> {
   audio.monkey()
   await people.kapi.walkToAsync(plot.x + 0.6, plot.z, true)
   people.kapiModel.action = 'dig'
-  g.hud.toast(sprouts ? 'Oh no! Kapi is digging! 🐒' : 'Kapi is digging up a seed to see if it\'s growing!', PACE.kapiCallWindow)
+  g.hud.toast(sprouts ? 'Oh no! The monkey is digging! 🐒' : 'The monkey is digging up a seed to see if it\'s growing!', PACE.kapiCallWindow)
 
   const called = await new Promise<boolean>((resolve) => {
     const button = document.createElement('button')
     button.className = 'event-button'
     button.type = 'button'
-    button.textContent = window.matchMedia('(pointer: coarse)').matches ? '🐒 Call Kapi back!' : '🐒 Call Kapi back! (Q)'
+    button.textContent = window.matchMedia('(pointer: coarse)').matches ? '🐒 Call the monkey back!' : '🐒 Call the monkey back! (Q)'
     g.ui.appendChild(button)
     let time = 0
     const finish = (v: boolean) => {

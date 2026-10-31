@@ -128,13 +128,13 @@ function buildTerrain(): Mesh {
 // River: a strip that follows the river's centre line, with gentle shader ripples.
 
 function buildRiver(): Mesh {
-  const segments = 90
+  const segments = 200
   const across = 6
   const width = WORLD.river.halfWidth + 0.5
   const positions: number[] = []
   const indices: number[] = []
   for (let i = 0; i <= segments; i++) {
-    const z = -WORLD.half - 6 + (i / segments) * (WORLD.half * 2 + 12)
+    const z = -200 + (i / segments) * 400
     const cx = riverX(z)
     for (let j = 0; j <= across; j++) positions.push(cx - width + (j / across) * width * 2, -0.28, z)
   }

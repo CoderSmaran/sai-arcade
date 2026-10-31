@@ -19,7 +19,8 @@ export interface Interactable {
  * "tap an object to walk to it and use it" (the Little Sprouts style of play).
  */
 export class Interaction {
-  private items: Interactable[] = []
+  /** Everything currently registered (read-only for the map). */
+  items: Interactable[] = []
   current: Interactable | null = null
   /** Set when the player tapped an object: walk there, then use it. */
   pending: Interactable | null = null
