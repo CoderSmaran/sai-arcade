@@ -28,9 +28,10 @@ import { KapiBrain } from '../characters/kapiBrain'
 
 const ACTION_LABEL: Record<PlotAction, string> = {
   plant: 'Plant a seed',
+  // (planting also waters it)
   water: 'Water',
   weed: 'Pull the weed',
-  replant: 'Replant',
+  replant: 'Replant (the storm killed it)',
   cover: 'Cover the seedling',
   tie: 'Tie the stem',
   harvest: 'Pick the fruit',
@@ -174,7 +175,6 @@ export class Game {
     this.state.waterMax = GARDEN.waterCanSize
     this.state.refill()
     this.player.can.visible = true
-    this.hud.showTools(true)
   }
 
   /** Turn on planting / watering / weeding (optionally handing over tools first). */
@@ -236,9 +236,13 @@ export class Game {
           return
         }
         this.player.perform('kneel', 0.9, at, () => {
+          // One tap plants the seed and waters it.
           plot.plantSeed()
+          plot.waterIt()
           audio.dig()
+          audio.splash()
           this.particles.dust(plot.x, y, plot.z)
+          this.particles.splash(plot.x, y, plot.z)
           this.state.remember('plant', plot.x, plot.z)
           g.emit(action === 'plant' ? 'planted' : 'replanted', plot)
         })

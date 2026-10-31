@@ -21,7 +21,7 @@ A gentle three-minute 3D garden story with one message: **Bhagavad Gita 2.47**, 
 | 🧑‍🌾 Gardener | Older kids and teens | Limited watering can, a real storm, a real choice, a reflection question at the end |
 | 🕉️ Seeker | Adults | Everything in Gardener plus inner thoughts, the verse in Sanskrit, a note on Arjuna, and a journal question |
 
-**The day:** plant and water (some seeds sprout, some don't) → a storm takes half the garden → choose to replant or walk away → the Fruit Counter (goal 20, always just out of reach) dissolves and the hidden **Steady Heart** score is revealed → the verse. Press **H** for how to play and **M** for the map.
+**The day:** a short opening message (focus on your effort, not the outcome) → plant as many seeds as you can on a 5 × 5 field (one tap plants and waters; some sprout, some don't; seeds and water are unlimited) → a storm: keep working through it while gusts knock plants down → when it ends, half the garden is clearly dead (flattened, dark, marked 🥀, with a banner) → replant → the Fruit Counter dissolves and the hidden **Steady Heart** score of your effort is revealed → the verse. Press **H** for how to play and **M** for the map.
 
 **Useful addresses** (append to `/seed-keeper/`): `?mode=sprouts|gardener|seeker` skips the level menu; `?debug` shows the hidden Steady Heart.
 

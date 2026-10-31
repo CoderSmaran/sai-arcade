@@ -1,4 +1,4 @@
-import type { Choice, Line } from './types'
+import type { Line } from './types'
 
 /**
  * All dialogue for the one-day story. Every line has a version per level (age mode):
@@ -10,68 +10,31 @@ import type { Choice, Line } from './types'
 export const STORY = {
   intro: [
     {
-      id: 'intro.guide.1',
+      id: 'intro.guide',
       speaker: 'sarathi',
       text: {
-        default: 'This field has been dry for a long time. Here are some seeds and a watering can. Plant them, water them, and let\'s see what grows.',
-        sprouts: 'Hi! Let\'s grow a garden! 🌱',
-        seeker: 'Long ago I drove a chariot for a friend who froze, afraid of what his actions would bring. Today, let\'s simply garden. Here are seeds and a watering can.',
-      },
-    },
-    {
-      id: 'intro.guide.2',
-      speaker: 'sarathi',
-      text: {
-        default: 'Try to grow 20 fruit. The well is by the field when your can runs dry.',
-        sprouts: 'Tap a brown plot to plant a seed. Then give it water! 💧',
+        default: 'Tap a plot to plant a seed; it gets watered too. If a seedling doesn\'t come up, water it again. Plant as many as you can.',
+        sprouts: 'Tap a brown plot to plant a seed! 🌱 If it\'s sleepy, give it more water! 💧',
       },
     },
   ] satisfies Line[],
 
   bare: [
-    { id: 'bare.you', speaker: 'mitra', text: { default: 'Some came up and some didn\'t. I watered them all the same!', sprouts: 'Some seeds are still sleeping!' } },
-    { id: 'bare.guide', speaker: 'sarathi', text: { default: 'Then you did your part. Whether a seed wakes up is not yours to decide.', sprouts: 'You did your part! Do your best, then let it go!' } },
+    { id: 'bare.guide', speaker: 'sarathi', text: { default: 'Some seeds come up and some don\'t. That part was never yours. Just keep planting.', sprouts: 'Some seeds are sleepy. That\'s okay! Keep planting!' } },
   ] satisfies Line[],
 
   storm: [
-    { id: 'storm.guide', speaker: 'sarathi', text: { default: 'A storm is coming! Cover the little seedlings and tie up the tall plants. Quickly!', sprouts: 'Whoosh! A big wind! Let\'s help the plants! 🍃' } },
+    { id: 'storm.guide', speaker: 'sarathi', text: { default: 'Here comes the storm! Keep planting and watering. Work right through it.', sprouts: 'Here comes a big wind! Keep planting! 🍃' } },
   ] satisfies Line[],
 
   afterStorm: [
-    { id: 'after.thought', speaker: 'thought', text: { default: 'Half of it is gone. What\'s the point? I did everything right.', sprouts: 'Oh no, the plants are all droopy. 😢', seeker: 'Half of it is gone, after everything I did right. Maybe trying was the mistake.' } },
-    { id: 'after.guide', speaker: 'sarathi', text: { default: 'The storm took the fruit. It couldn\'t take the work you did, or who you became doing it.', sprouts: 'The wind wasn\'t your fault. You can help them again!' } },
-  ] satisfies Line[],
-
-  choice: {
-    prompt: { id: 'choice.guide', speaker: 'sarathi', text: { default: 'So. What will you do now?', sprouts: 'What do you want to do?' } } satisfies Line,
-    choices: [
-      { id: 'replant', label: { default: 'Get up and replant.', sprouts: 'Help the plants again! 🌱' }, heart: 'replantAfterStorm' },
-      { id: 'leave', label: { default: 'Walk away. It\'s pointless.' }, heart: 'walkAwayAfterStorm' },
-    ] satisfies Choice[],
-    /** Little Sprouts never fail: their second option is just a rest, with no effect on the score. */
-    kidsChoices: [
-      { id: 'replant', label: 'Help the plants again! 🌱', heart: 'replantAfterStorm' },
-      { id: 'rest', label: 'Rest a little first' },
-    ] satisfies Choice[],
-    again: { id: 'choice.again', speaker: 'sarathi', text: { default: 'Take your time. The seeds are patient. Ready?', sprouts: 'That\'s okay! Ready now?' } } satisfies Line,
-  },
-
-  walkedAway: [
-    { id: 'away.girl', speaker: 'meena', text: { default: 'Come on, we can still save some! Even if it\'s just us two.' } },
-    { id: 'away.thought', speaker: 'thought', text: { default: 'They\'re still out there trying… because of what I started.' } },
-  ] satisfies Line[],
-
-  replant: [
-    { id: 'replant.guide', speaker: 'sarathi', text: { default: 'Then let\'s plant again. Together.', sprouts: 'Yay! Let\'s do it together!' } },
-  ] satisfies Line[],
-
-  short: [
-    { id: 'short.thought', speaker: 'thought', text: { default: 'It\'s not 20. After everything, I didn\'t make it.', sprouts: 'I didn\'t get 20. 😞' } },
+    { id: 'after.thought', speaker: 'thought', text: { default: 'Half of them are gone. All that work…', sprouts: 'Oh no, the wind knocked half the plants down!', seeker: 'Half of them are gone, after all that work. Was it wasted?' } },
+    { id: 'after.guide', speaker: 'sarathi', text: { default: 'The storm took the plants, not the work you did. Replant what you can.', sprouts: 'It\'s not your fault! Let\'s plant new ones! 🌱' } },
   ] satisfies Line[],
 
   reveal: [
-    { id: 'reveal.guide.1', speaker: 'sarathi', text: { default: 'May I?', sprouts: 'Can I show you something?' } },
-    { id: 'reveal.guide.2', speaker: 'sarathi', text: { default: 'You kept counting fruit. I was counting something else.', sprouts: 'You counted fruit. I counted your kind heart! 💛' } },
+    { id: 'reveal.guide.1', speaker: 'sarathi', text: { default: 'You kept watching the fruit. I was counting something else.', sprouts: 'You counted fruit. I counted something better!' } },
+    { id: 'reveal.guide.2', speaker: 'sarathi', text: { default: 'Every seed you planted, every time you watered one that didn\'t come up, every plant you replanted in the rain.', sprouts: 'Every seed you planted. Every time you helped. 💛' } },
   ] satisfies Line[],
 
   verseIntro: [

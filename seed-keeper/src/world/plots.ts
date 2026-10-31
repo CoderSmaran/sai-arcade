@@ -19,6 +19,8 @@ const soil = (color: number) => gradeMaterial(new MeshStandardMaterial({ color, 
 const DRY = soil(0xa8764a)
 const WET = soil(0x5c3b23)
 const WILTED = gradeMaterial(new MeshStandardMaterial({ color: 0x8a6a3a, flatShading: true, roughness: 1 }))
+/** Storm-killed plants: dark, grey-brown and flattened, so the loss is obvious at a glance. */
+const DEAD = gradeMaterial(new MeshStandardMaterial({ color: 0x4a3a2a, flatShading: true, roughness: 1 }))
 const moundGeo = new CylinderGeometry(0.82, 0.95, 0.24, 8)
 
 function shared(build: (b: SceneryBuilder) => void): Mesh {
@@ -294,8 +296,9 @@ export class Plot {
     this.seed.visible = s === 'planted' || s === 'watered'
     this.sprout.visible = s === 'sprouting'
     this.plant.visible = s === 'growing' || s === 'fruiting' || s === 'wilted' || s === 'destroyed'
-    this.plant.material = s === 'wilted' || s === 'destroyed' ? WILTED : (PLANT.material as MeshStandardMaterial)
-    this.plant.rotation.set(s === 'destroyed' ? 1.4 : s === 'wilted' ? 0.35 : 0, 0, 0)
+    this.plant.material = s === 'destroyed' ? DEAD : s === 'wilted' ? WILTED : (PLANT.material as MeshStandardMaterial)
+    this.plant.rotation.set(s === 'destroyed' ? 1.5 : s === 'wilted' ? 0.35 : 0, 0, s === 'destroyed' ? 0.4 : 0)
+    this.mound.material = s === 'destroyed' ? DEAD : this.mound.material
     if (s === 'growing' && this.timer === 0) this.plant.scale.setScalar(0.35)
     if (s === 'fruiting' || s === 'wilted' || s === 'destroyed') this.plant.scale.setScalar(1)
     this.fruits.visible = s === 'fruiting' && !this.harvested
@@ -309,7 +312,7 @@ export class Plot {
     const s = this.state
     let icon: string | null = null
     if (s === 'empty') icon = '🫘'
-    else if (s === 'destroyed') icon = '🌱'
+    else if (s === 'destroyed') icon = '🥀'
     else if (this.weeds > 0) icon = '✋'
     else if (s === 'wilted') icon = '🥀'
     else if (s === 'planted' || (this.growing && this.moisture < 0.25)) icon = '💧'

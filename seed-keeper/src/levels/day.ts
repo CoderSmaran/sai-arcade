@@ -1,11 +1,10 @@
-import { Vector3 } from 'three'
-import { DAY, FRUIT, WORLD } from '../game/config'
+import { DAY, WORLD } from '../game/config'
 import { STORY } from '../dialogue/lines'
 import type { Game } from '../game/Game'
 import type { Ending } from '../game/GameState'
-import type { PlotFate } from '../world/plots'
+import type { Plot } from '../world/plots'
 import { audio } from '../engine/audio'
-import { showTitleCard } from '../ui/titleCard'
+import { showIntro } from '../ui/intro'
 import { dissolveIntoParticles, showSteadyHeart, showVerse } from '../ui/finale'
 import { wind } from '../world/grass'
 import { groundHeight } from '../world/terrain'
@@ -15,8 +14,10 @@ export const LEVEL_NAMES = { sprouts: 'Little Sprouts', gardener: 'Gardener', se
 
 /**
  * The whole game: one short day in the garden (about three minutes).
- * Plant and water → a storm takes half → choose to replant → the reveal and Bhagavad Gita 2.47.
- * The level (age mode) changes the tone, the difficulty and how much is said, not the story.
+ * 1. Plant as many seeds as you can (some sprout, some don't).
+ * 2. A storm: keep working through it while gusts knock plants down.
+ * 3. After the storm, half the garden is clearly dead. Replant.
+ * 4. The reveal: the hidden Steady Heart (your effort), then Bhagavad Gita 2.47.
  */
 export async function playDay(g: Game): Promise<void> {
   const { people, garden, state, weather } = g
@@ -26,9 +27,9 @@ export async function playDay(g: Game): Promise<void> {
   const half = g0.spacing * 2.5 + 0.8
 
   // ---------------------------------------------------------------------------
-  // Setup: a clear morning at the field. The guide stands by the fence.
+  // Setup: a clear morning at a big, empty field.
   g.setTimeOfDay('morning', 0)
-  cleanups.push(g.onFrame(() => (g.targetSaturation = 0.35 + 0.65 * state.heartProgress)))
+  cleanups.push(g.onFrame(() => (g.targetSaturation = 0.4 + 0.6 * state.heartProgress)))
   people.setVisible(people.cart, false)
   people.setVisible(people.dhanpal, false)
   people.villagers.forEach((v) => people.pose(v, 'sad'))
@@ -36,173 +37,143 @@ export async function playDay(g: Game): Promise<void> {
   people.pose(people.sarathi, 'stand')
   people.ravi.teleport(WORLD.banyan.x + 2.4, WORLD.banyan.z + 2.2, Math.PI)
   people.meena.teleport(WORLD.banyan.x + 3.6, WORLD.banyan.z + 1.6, -2.6)
+  garden.resize(DAY.fieldSize)
+  g.refreshPlotInteractions()
+  // Little Sprouts get luckier seeds; everyone else gets ordinary luck (about 60% sprout).
+  for (const p of garden.plots) p.fate = kids && Math.random() < 0.5 ? 'bloom' : 'normal'
   g.player.teleport(g0.x + 0.5, g0.z - half - 1.6, 0)
   g.follow.yaw = Math.PI
   g.follow.snap(g.player.position.clone().setY(g.player.position.y + 1.1))
   g.kapiBrain.enabled = true
   g.kapiBrain.release()
   g.hud.showFruit(true)
-  g.enableGardening(9)
+  g.enableGardening(0)
 
-  // Scripted luck: some plots are sure to sprout, the rest are left to chance.
-  const fates: PlotFate[] = kids ? ['bloom', 'bloom', 'bloom', 'bloom', 'bloom', 'bloom', 'normal', 'normal', 'normal'] : ['bloom', 'bloom', 'bloom', 'bloom', 'normal', 'normal', 'normal', 'normal', 'normal']
-  ;[...garden.plots].sort(() => Math.random() - 0.5).forEach((p, i) => (p.fate = fates[i] ?? 'normal'))
-
+  // The opening message: focus on the effort, not the outcome.
   await until(g, () => !g.panelOpen)
-  await showTitleCard(g.ui, LEVEL_NAMES[state.mode], 'The Seed Keeper')
+  await showIntro(g.ui, state.mode)
   await g.dialogue.say(STORY.intro, people.sarathi)
 
-  // ---------------------------------------------------------------------------
-  // 1. Plant and water. Some seeds sprout and some don't, however well they're tended.
-  let elapsed = 0
-  let complained = false
-  cleanups.push(g.onFrame((dt) => {
-    if (!g.dialogue.active) elapsed += dt
-    const need = garden.plots.some((p) => p.state === 'empty') && state.seeds > 0 ? (kids ? 'Plant the seeds 🫘' : 'Plant the seeds') : kids ? 'Water the seeds 💧' : 'Water the seeds'
-    g.hud.setObjective(`${need} · ${kids ? 'Grow 20 fruit! 🍎' : 'Grow 20 fruit'} (${state.fruit}/${FRUIT.goal})`)
-  }))
+  // Effort is what counts: planting, replanting, tending bare seedlings, working in the storm.
+  let storming = false
+  let planted = 0
   cleanups.push(garden.onEvent((e) => {
-    if (e === 'stayedBare' && !complained && garden.count((p) => p.growing) > 0) {
-      complained = true
+    if (e === 'planted' || e === 'replanted') {
+      planted++
+      state.heart(e === 'planted' ? 'plant' : 'replantAfterStorm')
+    }
+    if (storming && (e === 'planted' || e === 'replanted' || e === 'watered')) state.heart('stormWork')
+  }))
+
+  // ---------------------------------------------------------------------------
+  // 1. Calm planting.
+  let left = DAY.calmSeconds
+  let explained = false
+  const offCalm = g.onFrame((dt) => {
+    if (!g.dialogue.active) left -= dt
+    g.hud.setObjective(`${kids ? 'Plant lots of seeds! 🌱' : 'Plant as many seeds as you can'} · ${planted} planted · ⏱ ${Math.max(0, Math.ceil(left))}s`)
+  })
+  const offBare = garden.onEvent((e) => {
+    if (e === 'stayedBare' && !explained) {
+      explained = true
       void g.dialogue.queue(() => g.dialogue.say(STORY.bare, people.sarathi))
     }
-  }))
-  await until(g, () => (state.fruit >= DAY.growTarget || elapsed >= DAY.growMaxSeconds) && !g.player.busy && !g.dialogue.active)
-  cleanups.splice(1).forEach((fn) => fn())
+  })
+  await until(g, () => left <= 0 && !g.player.busy && !g.dialogue.active)
+  offCalm()
+  offBare()
 
   // ---------------------------------------------------------------------------
-  // 2. The storm (in Little Sprouts, just a big wind). Effort is real; the outcome is not ours.
+  // 2. The storm: keep working through it. Gusts knock plants down as you go.
   await g.dialogue.say(STORY.storm, people.sarathi)
+  storming = true
   g.setTimeOfDay('storm', 2)
-  weather.rainAmount = kids ? 0.1 : 1
+  weather.rainAmount = kids ? 0.35 : 1
   weather.lightning = !kids
-  wind.value = kids ? 0.7 : 0.95
+  wind.value = 0.9
   audio.startLoop('wind', 0.25)
-  if (!kids) audio.startLoop('rain', 0.35)
-  garden.storm = true
-  const offProtect = garden.onEvent((e) => {
-    if (e === 'covered' || e === 'tied') state.heart('protectPlant')
+  audio.startLoop('rain', kids ? 0.15 : 0.35)
+  let stormLeft = DAY.stormSeconds
+  let gust = DAY.gustEvery
+  const offStorm = g.onFrame((dt) => {
+    if (g.dialogue.active) return
+    stormLeft -= dt
+    gust -= dt
+    if (gust <= 0) {
+      gust = DAY.gustEvery
+      const standing = garden.plots.filter((p) => p.growing)
+      if (standing.length) {
+        const p = standing[Math.floor(Math.random() * standing.length)]
+        killPlot(g, p)
+        g.hud.toast(kids ? 'Whoosh! The wind knocked a plant down. Plant it again!' : 'A gust flattened a plant! Replant it.', 2.4)
+      }
+    }
+    g.hud.setObjective(`${kids ? 'Keep planting in the wind! 🍃' : 'Keep planting through the storm!'} · ⏱ ${Math.max(0, Math.ceil(stormLeft))}s`)
   })
-  let left = kids ? DAY.stormSecondsKids : DAY.stormSeconds
-  const offTimer = g.onFrame((dt) => {
-    if (!g.dialogue.active) left -= dt
-    const secs = Math.max(0, Math.ceil(left))
-    g.hud.setObjective(kids ? `Help the plants in the wind! 🍃 ${secs}s` : `Storm! ⏱ ${secs}s · cover the seedlings, tie the tall plants`)
-  })
-  await wait(g, 2)
-  weather.knockPots()
-  await until(g, () => left <= 0 && !g.player.busy)
-  offTimer()
-  offProtect()
-  garden.storm = false
-  g.hud.setObjective(null)
+  await until(g, () => stormLeft <= 0 && !g.player.busy)
+  offStorm()
 
-  // Whatever was done, about half the garden is lost.
+  // When the storm ends, half of all the plants are dead, and it's obvious.
+  const all = garden.plots.filter((p) => p.state !== 'empty')
+  const alreadyDead = all.filter((p) => p.state === 'destroyed').length
+  const target = Math.ceil(all.length / 2)
+  const alive = all.filter((p) => p.state !== 'destroyed').sort(() => Math.random() - 0.5)
+  alive.slice(0, Math.max(0, target - alreadyDead)).forEach((p) => killPlot(g, p))
+  const dead = garden.count((p) => p.state === 'destroyed')
   audio.thunder()
-  const living = garden.plots.filter((p) => p.state !== 'empty')
-  const lost = [...living].sort(() => Math.random() - 0.5).slice(0, Math.ceil(living.length / 2))
-  for (const p of lost) {
-    if (kids) p.setState('wilted') // nothing is ever destroyed for little kids
-    else p.destroy()
-    g.particles.leaves(p.x, groundHeight(p.x, p.z), p.z)
-  }
-  for (const p of garden.plots) p.uncover()
-  state.setFruit(Math.round(state.fruit * 0.5))
-  await wait(g, 1.2)
-
-  // ---------------------------------------------------------------------------
-  // 3. The low moment, and the choice.
-  g.player.frozen = true
-  g.player.figure.pose = 'sad'
-  g.kapiBrain.script()
-  people.kapi.walkTo(g.player.position.x + 0.9, g.player.position.z + 0.4, () => (people.kapiModel.action = 'curl'))
-  await people.sarathi.walkToAsync(g.player.position.x - 1.1, g.player.position.z + 0.3)
-  await g.dialogue.say(STORY.afterStorm, people.sarathi)
-
-  let prompt = STORY.choice.prompt
-  let walkedAway = false
-  for (;;) {
-    const options = kids ? STORY.choice.kidsChoices : STORY.choice.choices.filter((c) => !(walkedAway && c.id === 'leave'))
-    const pick = await g.dialogue.choose(prompt, options, people.sarathi)
-    if (pick === 'replant') break
-    prompt = STORY.choice.again
-    if (pick === 'leave') {
-      walkedAway = true
-      // The children keep trying alone.
-      const plot = lost[0] ?? garden.plots[4]
-      people.meena.teleport(plot.x + 0.7, plot.z - 0.6, -0.6)
-      people.ravi.teleport(plot.x - 0.7, plot.z - 0.6, 0.6)
-      people.pose(people.meena, 'kneel')
-      people.pose(people.ravi, 'kneel')
-      g.player.teleport(g0.x, g0.z - half - 4, 0)
-      g.follow.override = { position: new Vector3(plot.x + 2, groundHeight(plot.x, plot.z) + 2.2, plot.z - 4), lookAt: new Vector3(plot.x, 0.5, plot.z) }
-      await wait(g, 1)
-      await g.dialogue.say(STORY.walkedAway)
-      g.follow.override = null
-    } else await wait(g, 1.5)
-  }
-
-  // ---------------------------------------------------------------------------
-  // 4. Replant in the rain, with the children.
-  g.player.figure.pose = 'stand'
-  g.player.frozen = false
-  g.kapiBrain.release()
-  await g.dialogue.say(STORY.replant, people.sarathi)
-  people.pose(people.sarathi, 'stand')
-  people.childCans.ravi.visible = people.childCans.meena.visible = true
-  people.pose(people.meena, 'stand')
-  people.pose(people.ravi, 'stand')
-  const toFix = () => garden.plots.filter((p) => (kids ? p.state === 'wilted' : p.state === 'destroyed'))
-  if (!kids) {
-    state.seeds = toFix().length
-    state.changed()
-  }
-  let replantTime = 0
-  cleanups.push(g.onFrame((dt) => {
-    replantTime += dt
-    const n = toFix().length
-    g.hud.setObjective(kids ? `Give the droopy plants water 💧 (${n} left)` : `Replant the garden (${n} left)`)
-    // The rain waters fresh seeds for you.
-    for (const p of garden.plots) if (p.state === 'planted' && !p.bare) p.waterIt()
-  }))
-  childrenHelp(g, toFix, cleanups)
-  await until(g, () => (toFix().length === 0 || replantTime > DAY.replantMaxSeconds) && !g.player.busy)
-  // Anything left, the children finish.
-  for (const p of toFix()) {
-    if (kids) p.waterIt()
-    else p.plantSeed()
-  }
-  cleanups.splice(1).forEach((fn) => fn())
   g.hud.setObjective(null)
+  storming = false
+  g.hud.banner(
+    kids
+      ? `🍃 The wind knocked down ${dead} of ${all.length} plants!<small>Half the garden fell over.</small>`
+      : `🌧️ The storm destroyed ${dead} of ${all.length} plants.<small>Half the garden is gone.</small>`,
+    5,
+  )
 
-  // The storm clears; a rainbow.
+  // The storm passes.
   weather.lightning = false
   const clearing = g.onFrame((dt) => {
     weather.rainAmount = Math.max(0, weather.rainAmount - dt / 3)
     wind.value += (0.15 - wind.value) * Math.min(1, dt)
   })
+  cleanups.push(clearing)
   audio.stopLoop('rain')
   audio.stopLoop('wind')
-  g.setTimeOfDay('sunset', 4)
+  g.setTimeOfDay('golden', 3)
+  // Show the damage from above.
+  await cameraPath(g, [{ position: [g0.x - 3, 11, g0.z - 11], lookAt: [g0.x, 0, g0.z], seconds: 3.5 }])
+  g.player.figure.pose = 'sad'
+  await g.dialogue.say(STORY.afterStorm, people.sarathi)
+  g.player.figure.pose = 'stand'
   weather.showRainbow(true)
-  await wait(g, 2.5)
-  clearing()
 
   // ---------------------------------------------------------------------------
-  // 5. The reveal: the Fruit Counter was never the real score.
-  if (state.fruit >= FRUIT.goal) state.setFruit(FRUIT.hardCap)
+  // 3. Replant what the storm killed (the village children help).
+  people.childCans.ravi.visible = people.childCans.meena.visible = true
+  people.pose(people.meena, 'stand')
+  people.pose(people.ravi, 'stand')
+  childrenHelp(g, cleanups)
+  let replantLeft = DAY.replantSeconds
+  const offReplant = g.onFrame((dt) => {
+    if (!g.dialogue.active) replantLeft -= dt
+    const n = garden.count((p) => p.state === 'destroyed')
+    g.hud.setObjective(`${kids ? 'Plant new ones! 🌱' : 'Replant the dead plants 🥀'} · ${n} left · ⏱ ${Math.max(0, Math.ceil(replantLeft))}s`)
+  })
+  await until(g, () => (replantLeft <= 0 || garden.count((p) => p.state === 'destroyed') === 0) && !g.player.busy)
+  offReplant()
+  g.hud.setObjective(null)
+
+  // ---------------------------------------------------------------------------
+  // 4. The reveal: fruit was never the score. Your effort was.
+  g.setTimeOfDay('sunset', 3)
   const ending: Ending = state.ending
   g.player.frozen = true
-  g.player.figure.pose = 'sad'
-  await g.dialogue.say(STORY.short)
   await people.sarathi.walkToAsync(g.player.position.x - 1.1, g.player.position.z + 0.6)
-  g.player.figure.pose = 'stand'
   await g.dialogue.say(STORY.reveal.slice(0, 1), people.sarathi)
   people.pose(people.sarathi, 'offer')
   audio.chime()
   dissolveIntoParticles(g.ui, document.querySelector('.hud-card.fruit'))
   g.hud.dissolveFruit()
-  g.hud.showTools(false)
   for (let i = 0; i < 4; i++) g.particles.sparkle(g.player.position.x + (Math.random() - 0.5) * 2, g.player.position.y + 0.5, g.player.position.z + (Math.random() - 0.5) * 2)
   await wait(g, 1)
   people.pose(people.sarathi, 'stand')
@@ -210,11 +181,9 @@ export async function playDay(g: Game): Promise<void> {
   audio.heart()
   await showSteadyHeart(g.ui, state.steadyHeart, ending, state.mode)
 
-  // The village answers, as much as the Steady Heart allows.
+  // The village answers, as much as the effort allows.
   const working = ending === 'livingGarden' ? 6 : ending === 'newShoots' ? 3 : 0
   people.villagers.forEach((v, i) => people.pose(v, i < working ? 'work' : 'sad'))
-  people.pose(people.meena, 'kneel')
-  people.pose(people.ravi, 'kneel')
   g.targetSaturation = ending === 'livingGarden' ? 1 : ending === 'newShoots' ? 0.8 : 0.6
   cleanups.forEach((fn) => fn())
   await cameraPath(g, [{ position: [g0.x - 10, 9, g0.z + 13], lookAt: [g0.x, 0, g0.z], seconds: 3 }])
@@ -226,27 +195,37 @@ export async function playDay(g: Game): Promise<void> {
   g.player.frozen = false
 }
 
-/** The two village children replant (or water) damaged plots alongside you. */
-function childrenHelp(g: Game, toFix: () => import('../world/plots').Plot[], cleanups: (() => void)[]): void {
-  const kids = g.state.mode === 'sprouts'
-  for (const [kid, delay] of [[g.people.meena, 3], [g.people.ravi, 6]] as const) {
+/** A plant is killed by the storm: flattened, darkened, marked 🥀, with a burst of leaves. */
+function killPlot(g: Game, p: Plot): void {
+  p.destroy()
+  const y = groundHeight(p.x, p.z)
+  g.particles.leaves(p.x, y, p.z)
+  g.particles.burst(p.x, y + 0.4, p.z, { count: 10, color: [0x5a4632, 0x3a2a1a], speed: 1.4, up: 1.6, life: 0.8 })
+  audio.dig()
+}
+
+/** The two village children replant storm-killed plots alongside you. */
+function childrenHelp(g: Game, cleanups: (() => void)[]): void {
+  for (const [kid, delay] of [[g.people.meena, 4], [g.people.ravi, 7]] as const) {
     let cooldown: number = delay
     let busy = false
     cleanups.push(g.onFrame((dt) => {
       if (busy || g.dialogue.active) return
       cooldown -= dt
       if (cooldown > 0) return
-      cooldown = 6
-      const plot = toFix().find((p) => !p.claimed)
+      cooldown = 7
+      const plot = g.garden.plots.find((p) => p.state === 'destroyed' && !p.claimed && Math.hypot(p.x - g.player.position.x, p.z - g.player.position.z) > 2)
       if (!plot) return
       plot.claimed = true
       busy = true
       kid.walkTo(plot.x + 0.6, plot.z - 0.8, () => {
         kid.face(plot.x, plot.z)
-        g.people.pose(kid, kids ? 'water' : 'kneel')
+        g.people.pose(kid, 'kneel')
         void wait(g, 1.2).then(() => {
-          if (kids) plot.waterIt()
-          else if (plot.state === 'destroyed') plot.plantSeed()
+          if (plot.state === 'destroyed') {
+            plot.plantSeed()
+            plot.waterIt()
+          }
           plot.claimed = false
           g.particles.dust(plot.x, groundHeight(plot.x, plot.z), plot.z)
           g.people.pose(kid, 'stand')

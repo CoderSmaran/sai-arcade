@@ -1,4 +1,3 @@
-import { FRUIT } from '../game/config'
 import type { GameState } from '../game/GameState'
 
 /**
@@ -9,7 +8,8 @@ export class Hud {
   private readonly root: HTMLElement
   private readonly fruitCard: HTMLElement
   private readonly fruitValue: HTMLElement
-  private readonly fruitBar: HTMLElement
+  private readonly bannerEl: HTMLElement
+  private bannerTimer = 0
   private readonly tools: HTMLElement
   private readonly water: HTMLElement
   private readonly seeds: HTMLElement
@@ -24,8 +24,7 @@ export class Hud {
     this.root.className = 'hud'
     this.root.innerHTML = `
       <div class="hud-card fruit hidden" aria-live="polite">
-        <div class="fruit-row"><span class="fruit-icon" aria-hidden="true">🍎</span><span class="fruit-value">0</span><span class="fruit-goal">/ ${FRUIT.goal}</span></div>
-        <div class="fruit-track"><div class="fruit-bar"></div></div>
+        <div class="fruit-row"><span class="fruit-icon" aria-hidden="true">🍎</span><span class="fruit-value">0</span><span class="fruit-goal">fruit</span></div>
       </div>
       <div class="hud-card tools hidden">
         <span class="water" title="Water in the can"></span>
@@ -33,12 +32,13 @@ export class Hud {
       </div>
       <div class="objective hidden"></div>
       <button class="prompt hidden" type="button"></button>
-      <div class="toast hidden" role="status"></div>`
+      <div class="toast hidden" role="status"></div>
+      <div class="banner hidden" role="alert"></div>`
     ui.appendChild(this.root)
     const q = <T extends HTMLElement>(s: string) => this.root.querySelector(s) as T
     this.fruitCard = q('.fruit')
     this.fruitValue = q('.fruit-value')
-    this.fruitBar = q('.fruit-bar')
+    this.bannerEl = q('.banner')
     this.tools = q('.tools')
     this.water = q('.water')
     this.seeds = q('.seeds')
@@ -91,7 +91,18 @@ export class Hud {
     this.toastTimer = seconds
   }
 
+  /** A big centred message for important moments (e.g. what the storm destroyed). */
+  banner(html: string, seconds = 5): void {
+    this.bannerEl.innerHTML = html
+    this.bannerEl.classList.remove('hidden')
+    this.bannerTimer = seconds
+  }
+
   update(dt: number): void {
+    if (this.bannerTimer > 0) {
+      this.bannerTimer -= dt
+      if (this.bannerTimer <= 0) this.bannerEl.classList.add('hidden')
+    }
     if (this.toastTimer > 0) {
       this.toastTimer -= dt
       if (this.toastTimer <= 0) this.toastEl.classList.add('hidden')
@@ -105,7 +116,6 @@ export class Hud {
   private refresh(): void {
     const s = this.state
     this.fruitValue.textContent = String(s.fruit)
-    this.fruitBar.style.width = `${(s.fruit / FRUIT.goal) * 100}%`
     this.water.textContent = s.unlimitedWater ? '💧 ∞' : `💧 ${'●'.repeat(s.water)}${'○'.repeat(Math.max(0, s.waterMax - s.water))}`
     this.seeds.textContent = `🫘 × ${s.seeds}`
   }

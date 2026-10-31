@@ -12,7 +12,7 @@ export class HelpPanel {
     this.el.innerHTML = `
       <div class="help-inner">
         <h2>🌱 How to play</h2>
-        <p class="help-goal">Bring the dry village of Vrindagram back to life. Plant seeds, water them, and look after the garden. Try to grow 20 fruit, and keep going when a storm comes. Keep your eyes open: the Fruit Counter may not be the only thing that counts.</p>
+        <p class="help-goal">Bring the dry village of Vrindagram back to life. Plant seeds, water them, and look after the garden. Don't focus on what grows. Just do your best and plant as many seeds as you can, even when the storm comes.</p>
         <div class="help-cols">
           <section>
             <h3>${touch ? 'Touch controls' : 'Controls'}</h3>
@@ -20,7 +20,7 @@ export class HelpPanel {
               ${touch
                 ? `<li><b>Joystick</b> (bottom-left): walk</li>
                    <li><b>Tap the ground</b>: walk there</li>
-                   <li><b>Tap a plot, person or the well</b>: walk over and use it</li>
+                   <li><b>Tap a plot</b>: walk over and plant or water it</li>
                    <li><b>Green button</b>: do the action shown</li>
                    <li><b>Drag</b>: look around</li>`
                 : `<li><kbd>W A S D</kbd> / <kbd>arrows</kbd>: walk · <kbd>Shift</kbd>: run</li>
@@ -34,20 +34,19 @@ export class HelpPanel {
           <section>
             <h3>Garden signs</h3>
             <ul class="help-icons">
-              <li><span>🫘</span> Empty plot: plant a seed</li>
-              <li><span>💧</span> Thirsty: needs water</li>
-              <li><span>🥀</span> Wilted: water brings it back</li>
-              <li><span>🌱</span> Damaged: replant it</li>
+              <li><span>🫘</span> Empty plot: plant a seed (it's watered too)</li>
+              <li><span>💧</span> Didn't come up, or thirsty: water it</li>
+              <li><span>🥀</span> Killed by the storm: replant it</li>
             </ul>
           </section>
         </div>
         <section>
           <h3>Tips</h3>
           <ul>
-            <li>Your watering can holds a few splashes. Refill it at the <b>well</b> 🪣 beside the field.</li>
+            <li>Seeds and water never run out. Tap a plot and you'll walk over and plant.</li>
             <li>Some seeds sprout and some don't, no matter what. Your part is the tending.</li>
             <li>Watch the <b>monkey</b> 🐒. How he behaves tells you something about how you're doing.</li>
-            <li>In the storm, <b>cover</b> small seedlings and <b>tie</b> tall plants.</li>
+            <li>When the <b>storm</b> comes, keep planting. Gusts will knock plants down; replant them.</li>
             <li>The <b>map</b> 🗺️ shows where to go next (the gold star).</li>
           </ul>
         </section>

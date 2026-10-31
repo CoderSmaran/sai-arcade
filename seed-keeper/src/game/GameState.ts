@@ -1,13 +1,13 @@
-import { ENDINGS, FRUIT, STEADY_HEART } from './config'
+import { ENDINGS, STEADY_HEART } from './config'
 
 export type Mode = 'sprouts' | 'gardener' | 'seeker'
 
 /** A reason the Steady Heart changed; values come from STEADY_HEART in config.ts. */
 export type HeartReason =
+  | 'plant'
   | 'tendBarePlot'
-  | 'protectPlant'
+  | 'stormWork'
   | 'replantAfterStorm'
-  | 'walkAwayAfterStorm'
 
 /** Something worth remembering for the Level 2 flashback ("your best moments"). */
 export interface Moment {
@@ -42,13 +42,13 @@ export class GameState {
   readonly journal: { level: number; prompt: string; text: string }[] = []
   private tendBareCount = new Map<string, number>()
   private tendBareTotal = 0
-  private protectCount = 0
   private listeners: Listener[] = []
   private heartListeners: ((amount: number, reason: HeartReason) => void)[] = []
   private clock = 0
 
+  /** Seeds and water never run out: the game is about effort, not resources. */
   get unlimitedWater(): boolean {
-    return this.mode === 'sprouts'
+    return true
   }
 
   onChange(fn: Listener): void {
@@ -70,18 +70,19 @@ export class GameState {
   // ---- Fruit
 
   addFruit(n: number): void {
-    this.fruit = Math.max(0, Math.min(FRUIT.hardCap, this.fruit + n))
+    this.fruit = Math.max(0, this.fruit + n)
     this.changed()
   }
 
   setFruit(n: number): void {
-    this.fruit = Math.max(0, Math.min(FRUIT.hardCap, Math.round(n)))
+    this.fruit = Math.max(0, Math.round(n))
     this.changed()
   }
 
   // ---- Resources
 
   useSeed(): boolean {
+    if (this.unlimitedWater) return true
     if (this.seeds <= 0) return false
     this.seeds--
     this.changed()
@@ -110,10 +111,6 @@ export class GameState {
    */
   heart(reason: HeartReason, plotId?: string): number {
     let amount: number = STEADY_HEART[reason]
-    if (reason === 'protectPlant') {
-      if (this.protectCount >= STEADY_HEART.protectPlantCap) return 0
-      this.protectCount++
-    }
     if (reason === 'tendBarePlot') {
       const id = plotId ?? 'unknown'
       const used = this.tendBareCount.get(id) ?? 0

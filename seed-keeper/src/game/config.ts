@@ -3,43 +3,43 @@
  * The whole game is one ~3-minute day in the garden, played at one of three levels (age modes).
  */
 
-/** Steady Heart changes for each sincere (or not) action. */
+/**
+ * Steady Heart: the hidden score of effort. It counts what you put in, never what grows.
+ */
 export const STEADY_HEART = {
-  /** Watering a plot that hasn't sprouted (counted at most twice per plot). */
-  tendBarePlot: 2,
+  /** Planting a seed. */
+  plant: 1,
+  /** Watering a seedling that hasn't come up (counted at most twice per plot, 10 in total). */
+  tendBarePlot: 1,
   tendBarePlotMaxPerPlot: 2,
-  /** Cap on the total from tending bare plots, so watering alone can't decide the ending. */
-  tendBarePlotTotalCap: 6,
-  /** Covering or tying a plant during the storm (counted up to 3 times). */
-  protectPlant: 1,
-  protectPlantCap: 3,
-  replantAfterStorm: 5,
-  walkAwayAfterStorm: -3,
+  tendBarePlotTotalCap: 10,
+  /** Extra point for every action done while the storm is raging. */
+  stormWork: 1,
+  /** Replanting a plant the storm destroyed. */
+  replantAfterStorm: 2,
 } as const
 
 /** Pacing of the one-day story (seconds). Total play time is about three minutes. */
 export const DAY = {
-  /** Planting and watering ends once this much fruit has grown, or after `growMaxSeconds`. */
-  growTarget: 12,
-  growMaxSeconds: 80,
-  /** The storm: seconds to cover and tie plants (Little Sprouts get a short windy spell). */
-  stormSeconds: 15,
-  stormSecondsKids: 8,
-  /** Replanting ends when everything is fixed, or after this long (the children finish the rest). */
-  replantMaxSeconds: 30,
+  /** Calm planting before the storm. */
+  calmSeconds: 60,
+  /** The storm: keep working while gusts knock plants down. */
+  stormSeconds: 45,
+  /** A gust flattens one growing plant this often during the storm. */
+  gustEvery: 7,
+  /** After the storm, time to replant before the reveal. */
+  replantSeconds: 30,
+  /** Field size (5 × 5), so there's always somewhere to plant. */
+  fieldSize: 5,
 } as const
 
 /** Ending thresholds on the Steady Heart (inclusive lower bounds). */
 export const ENDINGS = {
-  livingGarden: 10,
-  newShoots: 5,
+  livingGarden: 40,
+  newShoots: 20,
 } as const
 
 export const FRUIT = {
-  /** The goal shown on the Fruit Counter. */
-  goal: 20,
-  /** The counter never reaches the goal: the twist at the end is that fruit was never the real score. */
-  hardCap: 18,
   sproutChance: 0.6,
 } as const
 
