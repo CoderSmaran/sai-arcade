@@ -1,4 +1,5 @@
 import type { GameState } from '../game/GameState'
+import { VERSE } from '../dialogue/lines'
 
 /**
  * Minimal, large HUD: Fruit Counter, water in the can, seeds, the current objective,
@@ -10,6 +11,8 @@ export class Hud {
   private readonly fruitValue: HTMLElement
   private readonly bannerEl: HTMLElement
   private bannerTimer = 0
+  private readonly verseCaption: HTMLElement
+  private readonly verseTop: HTMLElement
   private readonly tools: HTMLElement
   private readonly water: HTMLElement
   private readonly seeds: HTMLElement
@@ -33,12 +36,19 @@ export class Hud {
       <div class="objective hidden"></div>
       <button class="prompt hidden" type="button"></button>
       <div class="toast hidden" role="status"></div>
-      <div class="banner hidden" role="alert"></div>`
+      <div class="banner hidden" role="alert"></div>
+      <div class="verse-caption hidden"></div>
+      <div class="verse-top hidden"></div>`
     ui.appendChild(this.root)
     const q = <T extends HTMLElement>(s: string) => this.root.querySelector(s) as T
     this.fruitCard = q('.fruit')
     this.fruitValue = q('.fruit-value')
     this.bannerEl = q('.banner')
+    this.verseCaption = q('.verse-caption')
+    this.verseTop = q('.verse-top')
+    const verse = `“${VERSE.english}”<cite>— ${VERSE.reference}</cite>`
+    this.verseCaption.innerHTML = verse
+    this.verseTop.innerHTML = verse
     this.tools = q('.tools')
     this.water = q('.water')
     this.seeds = q('.seeds')
@@ -89,6 +99,21 @@ export class Hud {
     this.toastEl.textContent = text
     this.toastEl.classList.remove('hidden')
     this.toastTimer = seconds
+  }
+
+  /** True while the storm caption or replanting banner already shows the verse. */
+  get verseShowing(): boolean {
+    return !this.verseCaption.classList.contains('hidden') || !this.verseTop.classList.contains('hidden')
+  }
+
+  /** Bhagavad Gita 2.47 as a large caption (shown while the storm plays out). */
+  showVerseCaption(show: boolean): void {
+    this.verseCaption.classList.toggle('hidden', !show)
+  }
+
+  /** Bhagavad Gita 2.47 in a banner under the objective (shown while replanting). */
+  showVerseTop(show: boolean): void {
+    this.verseTop.classList.toggle('hidden', !show)
   }
 
   /** A big centred message for important moments (e.g. what the storm destroyed). */

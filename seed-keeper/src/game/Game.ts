@@ -449,7 +449,7 @@ export class Game {
     const hintHidden = this.hintRetired || this.walkedFor > 4 || current || this.dialogue.active
     this.hint.style.opacity = hintHidden ? '0' : '1'
     // The verse stays on screen, stepping aside for prompts, conversations and the controls hint.
-    this.ribbon.style.opacity = hintHidden && !current && !this.dialogue.active ? '0.9' : '0'
+    this.ribbon.style.opacity = hintHidden && !current && !this.dialogue.active && !this.hud.verseShowing ? '0.9' : '0'
 
     this.debug?.update(dt, {
       level: this.state.level,

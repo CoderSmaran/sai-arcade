@@ -1,5 +1,6 @@
+import { Vector3 } from 'three'
 import { DAY, WORLD } from '../game/config'
-import { STORY } from '../dialogue/lines'
+import { STORY, VERSE } from '../dialogue/lines'
 import type { Game } from '../game/Game'
 import type { Ending } from '../game/GameState'
 import type { Plot } from '../world/plots'
@@ -15,8 +16,9 @@ export const LEVEL_NAMES = { sprouts: 'Little Sprouts', gardener: 'Gardener', se
 /**
  * The whole game: one short day in the garden (about three minutes).
  * 1. Plant as many seeds as you can (some sprout, some don't).
- * 2. A storm: keep working through it while gusts knock plants down.
- * 3. After the storm, half the garden is clearly dead. Replant.
+ * 2. A storm you can only watch: half the garden is destroyed, one plant at a time.
+ * 3. Then you put in the work and replant.
+ * Bhagavad Gita 2.47 stays on screen through the storm and the replanting.
  * 4. The reveal: the hidden Steady Heart (your effort), then Bhagavad Gita 2.47.
  */
 export async function playDay(g: Game): Promise<void> {
@@ -54,15 +56,13 @@ export async function playDay(g: Game): Promise<void> {
   await showIntro(g.ui, state.mode)
   await g.dialogue.say(STORY.intro, people.sarathi)
 
-  // Effort is what counts: planting, replanting, tending bare seedlings, working in the storm.
-  let storming = false
+  // Effort is what counts: planting, tending bare seedlings, and replanting after the storm.
   let planted = 0
   cleanups.push(garden.onEvent((e) => {
     if (e === 'planted' || e === 'replanted') {
       planted++
       state.heart(e === 'planted' ? 'plant' : 'replantAfterStorm')
     }
-    if (storming && (e === 'planted' || e === 'replanted' || e === 'watered')) state.heart('stormWork')
   }))
 
   // ---------------------------------------------------------------------------
@@ -84,53 +84,45 @@ export async function playDay(g: Game): Promise<void> {
   offBare()
 
   // ---------------------------------------------------------------------------
-  // 2. The storm: keep working through it. Gusts knock plants down as you go.
+  // 2. The storm. Nothing can be done: you can only watch half the garden be destroyed.
+  //    Bhagavad Gita 2.47 stays on screen the whole time.
   await g.dialogue.say(STORY.storm, people.sarathi)
-  storming = true
+  g.player.frozen = true
+  g.interaction.enabled = false
+  g.hud.setPrompt(null)
   g.setTimeOfDay('storm', 2)
   weather.rainAmount = kids ? 0.35 : 1
   weather.lightning = !kids
-  wind.value = 0.9
-  audio.startLoop('wind', 0.25)
-  audio.startLoop('rain', kids ? 0.15 : 0.35)
-  let stormLeft = DAY.stormSeconds
-  let gust = DAY.gustEvery
-  const offStorm = g.onFrame((dt) => {
-    if (g.dialogue.active) return
-    stormLeft -= dt
-    gust -= dt
-    if (gust <= 0) {
-      gust = DAY.gustEvery
-      const standing = garden.plots.filter((p) => p.growing)
-      if (standing.length) {
-        const p = standing[Math.floor(Math.random() * standing.length)]
-        killPlot(g, p)
-        g.hud.toast(kids ? 'Whoosh! The wind knocked a plant down. Plant it again!' : 'A gust flattened a plant! Replant it.', 2.4)
-      }
-    }
-    g.hud.setObjective(`${kids ? 'Keep planting in the wind! 🍃' : 'Keep planting through the storm!'} · ⏱ ${Math.max(0, Math.ceil(stormLeft))}s`)
-  })
-  await until(g, () => stormLeft <= 0 && !g.player.busy)
-  offStorm()
+  wind.value = 0.95
+  audio.startLoop('wind', 0.28)
+  audio.startLoop('rain', kids ? 0.15 : 0.38)
+  g.follow.override = { position: new Vector3(g0.x - 3, 10, g0.z - 12), lookAt: new Vector3(g0.x, 0, g0.z) }
+  g.hud.setObjective(kids ? 'A big wind is here. We can only watch… 🍃' : 'The storm is here. There is nothing you can do but watch.')
+  g.hud.showVerseCaption(true)
 
-  // When the storm ends, half of all the plants are dead, and it's obvious.
+  // Half of everything planted is destroyed, one plant after another.
   const all = garden.plots.filter((p) => p.state !== 'empty')
-  const alreadyDead = all.filter((p) => p.state === 'destroyed').length
-  const target = Math.ceil(all.length / 2)
-  const alive = all.filter((p) => p.state !== 'destroyed').sort(() => Math.random() - 0.5)
-  alive.slice(0, Math.max(0, target - alreadyDead)).forEach((p) => killPlot(g, p))
+  const victims = [...all].sort(() => Math.random() - 0.5).slice(0, Math.ceil(all.length / 2))
+  const step = (DAY.stormSeconds - 3) / Math.max(1, victims.length)
+  await wait(g, 2.5)
+  for (const p of victims) {
+    killPlot(g, p)
+    await wait(g, step)
+  }
+  await wait(g, 1)
+
+  // The storm passes. The damage is plain to see.
+  g.hud.showVerseCaption(false)
   const dead = garden.count((p) => p.state === 'destroyed')
   audio.thunder()
   g.hud.setObjective(null)
-  storming = false
   g.hud.banner(
-    kids
+    (kids
       ? `🍃 The wind knocked down ${dead} of ${all.length} plants!<small>Half the garden fell over.</small>`
-      : `🌧️ The storm destroyed ${dead} of ${all.length} plants.<small>Half the garden is gone.</small>`,
-    5,
+      : `🌧️ The storm destroyed ${dead} of ${all.length} plants.<small>Half the garden is gone.</small>`) +
+      `<small class="banner-verse">“${VERSE.english}” — ${VERSE.reference}</small>`,
+    7,
   )
-
-  // The storm passes.
   weather.lightning = false
   const clearing = g.onFrame((dt) => {
     weather.rainAmount = Math.max(0, weather.rainAmount - dt / 3)
@@ -140,27 +132,31 @@ export async function playDay(g: Game): Promise<void> {
   audio.stopLoop('rain')
   audio.stopLoop('wind')
   g.setTimeOfDay('golden', 3)
-  // Show the damage from above.
-  await cameraPath(g, [{ position: [g0.x - 3, 11, g0.z - 11], lookAt: [g0.x, 0, g0.z], seconds: 3.5 }])
+  await wait(g, 4)
+  g.follow.override = null
+  g.interaction.enabled = true
   g.player.figure.pose = 'sad'
   await g.dialogue.say(STORY.afterStorm, people.sarathi)
   g.player.figure.pose = 'stand'
+  g.player.frozen = false
   weather.showRainbow(true)
 
   // ---------------------------------------------------------------------------
-  // 3. Replant what the storm killed (the village children help).
+  // 3. Now put in the work: replant what the storm killed (the village children help).
   people.childCans.ravi.visible = people.childCans.meena.visible = true
   people.pose(people.meena, 'stand')
   people.pose(people.ravi, 'stand')
   childrenHelp(g, cleanups)
+  g.hud.showVerseTop(true)
   let replantLeft = DAY.replantSeconds
   const offReplant = g.onFrame((dt) => {
     if (!g.dialogue.active) replantLeft -= dt
     const n = garden.count((p) => p.state === 'destroyed')
-    g.hud.setObjective(`${kids ? 'Plant new ones! 🌱' : 'Replant the dead plants 🥀'} · ${n} left · ⏱ ${Math.max(0, Math.ceil(replantLeft))}s`)
+    g.hud.setObjective(`${kids ? 'Plant new ones! 🌱' : 'Put in the work: replant the dead plants 🥀'} · ${n} left · ⏱ ${Math.max(0, Math.ceil(replantLeft))}s`)
   })
   await until(g, () => (replantLeft <= 0 || garden.count((p) => p.state === 'destroyed') === 0) && !g.player.busy)
   offReplant()
+  g.hud.showVerseTop(false)
   g.hud.setObjective(null)
 
   // ---------------------------------------------------------------------------

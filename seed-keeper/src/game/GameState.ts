@@ -6,7 +6,6 @@ export type Mode = 'sprouts' | 'gardener' | 'seeker'
 export type HeartReason =
   | 'plant'
   | 'tendBarePlot'
-  | 'stormWork'
   | 'replantAfterStorm'
 
 /** Something worth remembering for the Level 2 flashback ("your best moments"). */

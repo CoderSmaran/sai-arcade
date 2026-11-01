@@ -48,7 +48,7 @@ export class HelpPanel {
             <li>Seeds and water never run out. Tap a plot and you'll walk over and plant.</li>
             <li>Some seeds sprout and some don't, no matter what. Your part is the tending.</li>
             <li>Watch the <b>monkey</b> 🐒. How he behaves tells you something about how you're doing.</li>
-            <li>When the <b>storm</b> comes, keep planting. Gusts will knock plants down; replant them.</li>
+            <li>When the <b>storm</b> comes, you can only watch. Afterwards, put in the work and replant.</li>
             <li>The <b>map</b> 🗺️ shows where to go next (the gold star).</li>
           </ul>
         </section>

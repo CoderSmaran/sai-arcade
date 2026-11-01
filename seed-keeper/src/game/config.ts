@@ -13,8 +13,6 @@ export const STEADY_HEART = {
   tendBarePlot: 1,
   tendBarePlotMaxPerPlot: 2,
   tendBarePlotTotalCap: 10,
-  /** Extra point for every action done while the storm is raging. */
-  stormWork: 1,
   /** Replanting a plant the storm destroyed. */
   replantAfterStorm: 2,
 } as const
@@ -23,20 +21,18 @@ export const STEADY_HEART = {
 export const DAY = {
   /** Calm planting before the storm. */
   calmSeconds: 60,
-  /** The storm: keep working while gusts knock plants down. */
-  stormSeconds: 45,
-  /** A gust flattens one growing plant this often during the storm. */
-  gustEvery: 7,
-  /** After the storm, time to replant before the reveal. */
-  replantSeconds: 30,
+  /** The storm: you can only watch while half the plants are destroyed, one by one. */
+  stormSeconds: 20,
+  /** After the storm, time to put in the work and replant before the reveal. */
+  replantSeconds: 40,
   /** Field size (5 × 5), so there's always somewhere to plant. */
   fieldSize: 5,
 } as const
 
 /** Ending thresholds on the Steady Heart (inclusive lower bounds). */
 export const ENDINGS = {
-  livingGarden: 40,
-  newShoots: 20,
+  livingGarden: 35,
+  newShoots: 18,
 } as const
 
 export const FRUIT = {

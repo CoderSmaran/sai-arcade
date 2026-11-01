@@ -24,12 +24,12 @@ export const STORY = {
   ] satisfies Line[],
 
   storm: [
-    { id: 'storm.guide', speaker: 'sarathi', text: { default: 'Here comes the storm! Keep planting and watering. Work right through it.', sprouts: 'Here comes a big wind! Keep planting! 🍃' } },
+    { id: 'storm.guide', speaker: 'sarathi', text: { default: 'Here comes a storm. Nothing you do can stop it. Stand with me and watch.', sprouts: 'Here comes a big wind! Let\'s stand together and watch. 🍃' } },
   ] satisfies Line[],
 
   afterStorm: [
     { id: 'after.thought', speaker: 'thought', text: { default: 'Half of them are gone. All that work…', sprouts: 'Oh no, the wind knocked half the plants down!', seeker: 'Half of them are gone, after all that work. Was it wasted?' } },
-    { id: 'after.guide', speaker: 'sarathi', text: { default: 'The storm took the plants, not the work you did. Replant what you can.', sprouts: 'It\'s not your fault! Let\'s plant new ones! 🌱' } },
+    { id: 'after.guide', speaker: 'sarathi', text: { default: 'The storm took the plants, not the work you did. Your right is to the work, never to its fruits. Now, replant what you can.', sprouts: 'It\'s not your fault! Your job is the planting. Let\'s plant new ones! 🌱' } },
   ] satisfies Line[],
 
   reveal: [
