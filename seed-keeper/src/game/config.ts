@@ -22,7 +22,7 @@ export const DAY = {
   /** Calm planting before the storm. */
   calmSeconds: 60,
   /** The storm: you can only watch while half the plants are destroyed, one by one. */
-  stormSeconds: 20,
+  stormSeconds: 10,
   /** After the storm, time to put in the work and replant before the reveal. */
   replantSeconds: 40,
   /** Field size (5 × 5), so there's always somewhere to plant. */

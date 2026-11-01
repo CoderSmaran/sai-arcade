@@ -103,13 +103,14 @@ export async function playDay(g: Game): Promise<void> {
   // Half of everything planted is destroyed, one plant after another.
   const all = garden.plots.filter((p) => p.state !== 'empty')
   const victims = [...all].sort(() => Math.random() - 0.5).slice(0, Math.ceil(all.length / 2))
-  const step = (DAY.stormSeconds - 3) / Math.max(1, victims.length)
-  await wait(g, 2.5)
+  // The whole storm lasts DAY.stormSeconds: a moment to build, the destruction, a moment after.
+  const step = (DAY.stormSeconds - 2) / Math.max(1, victims.length)
+  await wait(g, 1.5)
   for (const p of victims) {
     killPlot(g, p)
     await wait(g, step)
   }
-  await wait(g, 1)
+  await wait(g, 0.5)
 
   // The storm passes. The damage is plain to see.
   g.hud.showVerseCaption(false)
