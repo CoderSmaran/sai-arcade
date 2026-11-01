@@ -54,9 +54,14 @@ export const REFLECTION = {
   seeker: 'What would you do even if no one rewarded you for it?',
 }
 
-/** Bhagavad Gita 2.47: the game's one message, shown at the end and formatted per level. */
+/**
+ * Bhagavad Gita 2.47, the game's one message, shown on every screen.
+ * A close, word-for-word translation of: karmaṇy evādhikāras te (your right is to action alone) /
+ * mā phaleṣu kadācana (never to its fruits) / mā karma-phala-hetur bhūr (let not the fruits of action be
+ * your motive) / mā te saṅgo 'stv akarmaṇi (nor let your attachment be to inaction).
+ */
 export const VERSE = {
-  english: 'You have a right to your actions, but never to their fruits. Do not let the results be your motive, and do not cling to doing nothing either.',
+  english: 'You have a right to your actions alone, but never to their fruits. Let not the fruits of action be your motive, nor let yourself be attached to inaction.',
   transliteration: 'karmaṇy evādhikāras te mā phaleṣu kadācana\nmā karma-phala-hetur bhūr mā te saṅgo \'stv akarmaṇi',
   reference: 'Bhagavad Gita 2.47',
   sprouts: 'Do your best, then let it go!',

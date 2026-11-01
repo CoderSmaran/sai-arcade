@@ -36,6 +36,10 @@ export default function Lobby({ player, setPlayer, muted, onToggleMute, onPlay, 
             <h1 className="text-glow text-3xl font-black tracking-tight text-gold sm:text-5xl">
               Sai Arcade: <span className="text-white">Play with Values</span>
             </h1>
+            <blockquote className="mt-3 max-w-2xl border-l-2 border-gold/60 pl-3 text-sm italic leading-relaxed text-gold/90">
+              “You have a right to your actions alone, but never to their fruits. Let not the fruits of action be your motive, nor let yourself be attached to inaction.”
+              <span className="mt-1 block not-italic text-white/55">— Bhagavad Gita 2.47</span>
+            </blockquote>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">

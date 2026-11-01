@@ -11,7 +11,7 @@ A retro-spiritual mini-game hub inspired by Sathya Sai teachings (Sathya, Dharma
 
 ### 🌱 The Seed Keeper (3D)
 
-A gentle three-minute 3D garden story with one message: **Bhagavad Gita 2.47**, "You have a right to your actions, but never to their fruits." It lives on its own page of the same site (`/seed-keeper/`, or use the switch at the top). Built with Three.js + TypeScript; every model, sound and colour is generated in code.
+A gentle three-minute 3D garden story with one message: **Bhagavad Gita 2.47**, "You have a right to your actions alone, but never to their fruits." It lives on its own page of the same site (`/seed-keeper/`, or use the switch at the top). Built with Three.js + TypeScript; every model, sound and colour is generated in code.
 
 **Three levels**, chosen on the first screen:
 

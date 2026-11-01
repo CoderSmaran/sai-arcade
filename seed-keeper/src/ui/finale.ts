@@ -65,7 +65,7 @@ export function showVerse(ui: HTMLElement, mode: Mode): Promise<void> {
   el.className = 'verse'
   const parts: string[] = []
   if (mode === 'sprouts') {
-    parts.push(`<div class="verse-main verse-kids">${VERSE.sprouts}</div>`, '<div class="star-badge" aria-label="Star badge">⭐<span>Seed Keeper</span></div>')
+    parts.push(`<div class="verse-main verse-kids">${VERSE.sprouts}</div>`, `<div class="verse-context">“${VERSE.english}”<br>— ${VERSE.reference}</div>`, '<div class="star-badge" aria-label="Star badge">⭐<span>Seed Keeper</span></div>')
   } else {
     if (mode === 'seeker') parts.push(`<div class="verse-sanskrit" lang="sa-Latn">${VERSE.transliteration.replace('\n', '<br>')}</div>`)
     parts.push(`<div class="verse-main">“${VERSE.english}”</div>`, `<div class="verse-ref">— ${VERSE.reference}</div>`)
@@ -102,7 +102,7 @@ export function showEndScreen(ui: HTMLElement, ending: Ending, mode: Mode, onPla
         <button type="button" data-again>Play again</button>
         <button type="button" class="secondary" data-choose>Choose another level</button>
       </div>
-      <p class="end-credit">Inspired by the Bhagavad Gita, chapter 2, verse 47.</p>
+      <blockquote class="verse-line">“${VERSE.english}”<cite>— ${VERSE.reference}</cite></blockquote>
     </div>`
   ui.appendChild(el)
   const journal = el.querySelector('textarea')

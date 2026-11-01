@@ -2,6 +2,7 @@ import { WORLD } from '../game/config'
 import type { Game } from '../game/Game'
 import { riverX, roadZ, BRIDGE } from '../world/terrain'
 import { VILLAGER_HUTS } from '../world/village'
+import { verseHtml } from './verseLine'
 
 const EXTENT = WORLD.walkHalf + 2
 
@@ -28,7 +29,7 @@ export class Minimap {
 
     this.bigWrap = document.createElement('div')
     this.bigWrap.className = 'bigmap hidden'
-    this.bigWrap.innerHTML = '<div class="bigmap-inner"><h2>🗺️ Vrindagram</h2><canvas></canvas><p class="bigmap-legend"><span class="lg-you">▲ You</span><span class="lg-goal">★ Where to go</span><span class="lg-talk">◯ Someone to talk to</span></p><button type="button">Close</button></div>'
+    this.bigWrap.innerHTML = '<div class="bigmap-inner"><h2>🗺️ Vrindagram</h2><canvas></canvas><p class="bigmap-legend"><span class="lg-you">▲ You</span><span class="lg-goal">★ Where to go</span><span class="lg-talk">◯ Someone to talk to</span></p>' + verseHtml() + '<button type="button">Close</button></div>'
     this.big = this.bigWrap.querySelector('canvas')!
     this.big.width = this.big.height = 900
     ui.appendChild(this.bigWrap)

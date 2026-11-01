@@ -1,4 +1,5 @@
 import type { Mode } from '../game/GameState'
+import { verseHtml } from './verseLine'
 
 const LEVELS: { mode: Mode; emoji: string; name: string; who: string; text: string }[] = [
   {
@@ -30,6 +31,7 @@ export function chooseLevel(ui: HTMLElement): Promise<Mode> {
   el.className = 'level-select'
   el.innerHTML = `
     <div class="level-inner">
+      ${verseHtml('verse-line level-verse')}
       <div class="title-kicker">A three-minute garden story</div>
       <h1 class="level-title">🌱 The Seed Keeper</h1>
       <p class="level-sub">Plant, water, weather a storm, and discover what really counts.</p>

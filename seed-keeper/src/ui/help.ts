@@ -1,3 +1,5 @@
+import { verseHtml } from './verseLine'
+
 /** "How to play" panel: goal, controls (keyboard and touch), and what the plot icons mean. */
 export class HelpPanel {
   private readonly el: HTMLElement
@@ -50,6 +52,7 @@ export class HelpPanel {
             <li>The <b>map</b> 🗺️ shows where to go next (the gold star).</li>
           </ul>
         </section>
+        ${verseHtml()}
         <button type="button" class="help-close">Let's go!</button>
       </div>`
     ui.appendChild(this.el)

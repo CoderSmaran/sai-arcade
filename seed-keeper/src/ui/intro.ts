@@ -1,4 +1,5 @@
 import type { Mode } from '../game/GameState'
+import { verseHtml } from './verseLine'
 
 const MESSAGE: Record<Mode, { title: string; body: string[]; button: string }> = {
   sprouts: {
@@ -39,6 +40,7 @@ export function showIntro(ui: HTMLElement, mode: Mode): Promise<void> {
     <div class="intro-inner">
       <h2>${m.title}</h2>
       ${m.body.map((p, i) => `<p${i === 1 ? ' class="intro-key"' : ''}>${p}</p>`).join('')}
+      ${verseHtml()}
       <button type="button">${m.button}</button>
     </div>`
   ui.appendChild(el)

@@ -16,6 +16,7 @@ import { addControlsHint, addExperienceSwitch, createOverlayRoot, DebugOverlay }
 import { Hud } from '../ui/hud'
 import { HelpPanel } from '../ui/help'
 import { Minimap } from '../ui/minimap'
+import { addVerseRibbon } from '../ui/verseLine'
 import { GARDEN, WORLD } from './config'
 import { GameState } from './GameState'
 import { Interaction } from './interaction'
@@ -67,6 +68,7 @@ export class Game {
   readonly weather: Weather
   readonly festival: Group
   private readonly hint: HTMLElement
+  private ribbon!: HTMLElement
   /** Set once the player has learned to move (after the Prologue); the controls hint stays hidden. */
   hintRetired = false
   private readonly marker: Mesh
@@ -118,6 +120,7 @@ export class Game {
     this.help = new HelpPanel(this.ui)
     this.timeScale = params.has('debug') ? Math.max(1, Math.min(4, Number(params.get('speed') ?? 1))) : 1
     this.buildCornerButtons()
+    this.ribbon = addVerseRibbon(this.ui)
     this.marker = new Mesh(new RingGeometry(0.25, 0.4, 20), new MeshBasicMaterial({ color: 0xfff1c4, transparent: true, opacity: 0, depthWrite: false }))
     this.marker.rotation.x = -Math.PI / 2
     this.marker.visible = false
@@ -443,7 +446,10 @@ export class Game {
 
     if (this.player.speed > 1) this.walkedFor += dt
     // Fade the controls hint after a little walking, and whenever an action prompt needs the space.
-    this.hint.style.opacity = this.hintRetired || this.walkedFor > 4 || current || this.dialogue.active ? '0' : '1'
+    const hintHidden = this.hintRetired || this.walkedFor > 4 || current || this.dialogue.active
+    this.hint.style.opacity = hintHidden ? '0' : '1'
+    // The verse stays on screen, stepping aside for prompts, conversations and the controls hint.
+    this.ribbon.style.opacity = hintHidden && !current && !this.dialogue.active ? '0.9' : '0'
 
     this.debug?.update(dt, {
       level: this.state.level,
