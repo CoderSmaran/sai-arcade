@@ -4,6 +4,7 @@ import { STORY, VERSE } from '../dialogue/lines'
 import type { Game } from '../game/Game'
 import type { Ending } from '../game/GameState'
 import type { Plot } from '../world/plots'
+import type { Actor } from '../characters/actor'
 import { audio } from '../engine/audio'
 import { showIntro } from '../ui/intro'
 import { dissolveIntoParticles, showSteadyHeart, showVerse } from '../ui/finale'
@@ -27,6 +28,12 @@ export async function playDay(g: Game): Promise<void> {
   const cleanups: (() => void)[] = []
   const g0 = WORLD.garden
   const half = g0.spacing * 2.5 + 0.8
+  /** Scenes and screens lock Mitra: no walking and no gardening behind them. */
+  const lock = (locked: boolean) => {
+    g.player.frozen = locked
+    g.interaction.enabled = !locked
+    if (locked) g.hud.setPrompt(null)
+  }
 
   // ---------------------------------------------------------------------------
   // Setup: a clear morning at a big, empty field.
@@ -52,9 +59,11 @@ export async function playDay(g: Game): Promise<void> {
   g.enableGardening(0)
 
   // The opening message: focus on the effort, not the outcome.
+  lock(true)
   await until(g, () => !g.panelOpen)
   await showIntro(g.ui, state.mode)
   await g.dialogue.say(STORY.intro, people.sarathi)
+  lock(false)
 
   // Effort is what counts: planting, tending bare seedlings, and replanting after the storm.
   let planted = 0
@@ -87,9 +96,7 @@ export async function playDay(g: Game): Promise<void> {
   // 2. The storm. Nothing can be done: you can only watch half the garden be destroyed.
   //    Bhagavad Gita 2.47 stays on screen the whole time.
   await g.dialogue.say(STORY.storm, people.sarathi)
-  g.player.frozen = true
-  g.interaction.enabled = false
-  g.hud.setPrompt(null)
+  lock(true)
   g.setTimeOfDay('storm', 2)
   weather.rainAmount = kids ? 0.35 : 1
   weather.lightning = !kids
@@ -97,8 +104,15 @@ export async function playDay(g: Game): Promise<void> {
   audio.startLoop('wind', 0.28)
   audio.startLoop('rain', kids ? 0.15 : 0.38)
   g.follow.override = { position: new Vector3(g0.x - 3, 10, g0.z - 12), lookAt: new Vector3(g0.x, 0, g0.z) }
-  g.hud.setObjective(kids ? 'A big wind is here. We can only watch… 🍃' : 'The storm is here. There is nothing you can do but watch.')
+  let stormLeft = DAY.stormSeconds
+  const offStormTimer = g.onFrame((dt) => {
+    stormLeft -= dt
+    const secs = Math.max(0, Math.ceil(stormLeft))
+    g.hud.setObjective(kids ? `A big wind is here. We can only watch… 🍃 · ⏱ ${secs}s` : `The storm is here. There is nothing you can do but watch. · ⏱ ${secs}s`)
+  })
   g.hud.showVerseCaption(true)
+  // "Stand with me": the guide comes over to you.
+  void walkInto(people.sarathi, g.player.position.x - 1.1, g.player.position.z + 0.3)
 
   // Half of everything planted is destroyed, one plant after another.
   const all = garden.plots.filter((p) => p.state !== 'empty')
@@ -106,6 +120,10 @@ export async function playDay(g: Game): Promise<void> {
   // The whole storm lasts DAY.stormSeconds: a moment to build, the destruction, a moment after.
   const step = (DAY.stormSeconds - 2) / Math.max(1, victims.length)
   await wait(g, 1.5)
+  // The village children wait just out of shot, ready to help afterwards.
+  people.meena.teleport(g0.x + 1.5, g0.z - half - 7, 0)
+  people.ravi.teleport(g0.x - 1.5, g0.z - half - 7, 0)
+  if (!victims.length) await wait(g, DAY.stormSeconds - 2) // nothing planted: the storm still takes its time
   for (const p of victims) {
     killPlot(g, p)
     await wait(g, step)
@@ -113,12 +131,15 @@ export async function playDay(g: Game): Promise<void> {
   await wait(g, 0.5)
 
   // The storm passes. The damage is plain to see.
+  offStormTimer()
   g.hud.showVerseCaption(false)
   const dead = garden.count((p) => p.state === 'destroyed')
-  audio.thunder()
+  if (!kids) audio.thunder() // nothing scary for little kids
   g.hud.setObjective(null)
   g.hud.banner(
-    (kids
+    (!all.length
+      ? '🌧️ The storm passed over an empty field.'
+      : kids
       ? `🍃 The wind knocked down ${dead} of ${all.length} plants!<small>Half the garden fell over.</small>`
       : `🌧️ The storm destroyed ${dead} of ${all.length} plants.<small>Half the garden is gone.</small>`) +
       `<small class="banner-verse">“${VERSE.english}” — ${VERSE.reference}</small>`,
@@ -135,11 +156,10 @@ export async function playDay(g: Game): Promise<void> {
   g.setTimeOfDay('golden', 3)
   await wait(g, 4)
   g.follow.override = null
-  g.interaction.enabled = true
   g.player.figure.pose = 'sad'
   await g.dialogue.say(STORY.afterStorm, people.sarathi)
   g.player.figure.pose = 'stand'
-  g.player.frozen = false
+  lock(false)
   weather.showRainbow(true)
 
   // ---------------------------------------------------------------------------
@@ -164,8 +184,8 @@ export async function playDay(g: Game): Promise<void> {
   // 4. The reveal: fruit was never the score. Your effort was.
   g.setTimeOfDay('sunset', 3)
   const ending: Ending = state.ending
-  g.player.frozen = true
-  await people.sarathi.walkToAsync(g.player.position.x - 1.1, g.player.position.z + 0.6)
+  lock(true)
+  await walkInto(people.sarathi, g.player.position.x - 1.1, g.player.position.z + 0.6)
   await g.dialogue.say(STORY.reveal.slice(0, 1), people.sarathi)
   people.pose(people.sarathi, 'offer')
   audio.chime()
@@ -189,7 +209,21 @@ export async function playDay(g: Game): Promise<void> {
   await g.dialogue.say(STORY.verseIntro, people.sarathi)
   await showVerse(g.ui, state.mode)
   await g.dialogue.say([STORY.endings[ending]], people.sarathi)
-  g.player.frozen = false
+  // Mitra stays locked: the end screen comes next.
+}
+
+/** Walk someone to a spot, going through the field's gate if the fence is in the way. */
+async function walkInto(actor: Actor, x: number, z: number): Promise<void> {
+  const g0 = WORLD.garden
+  const half = g0.spacing * 2.5 + 0.8
+  const inField = (px: number, pz: number) => Math.abs(px - g0.x) < half && Math.abs(pz - g0.z) < half
+  const fromInside = inField(actor.position.x, actor.position.z)
+  if (fromInside !== inField(x, z)) {
+    const [first, second] = fromInside ? [0.9, -0.9] : [-0.9, 0.9]
+    await actor.walkToAsync(g0.x, g0.z - half + first, true)
+    await actor.walkToAsync(g0.x, g0.z - half + second, true)
+  }
+  await actor.walkToAsync(x, z, true)
 }
 
 /** A plant is killed by the storm: flattened, darkened, marked 🥀, with a burst of leaves. */
@@ -205,7 +239,9 @@ function killPlot(g: Game, p: Plot): void {
 function childrenHelp(g: Game, cleanups: (() => void)[]): void {
   for (const [kid, delay] of [[g.people.meena, 4], [g.people.ravi, 7]] as const) {
     let cooldown: number = delay
-    let busy = false
+    // Come in through the gate first, so they never get stuck behind the fence.
+    let busy = true
+    void walkInto(kid, g.garden.plots[12].x, g.garden.plots[12].z - 2).then(() => (busy = false))
     cleanups.push(g.onFrame((dt) => {
       if (busy || g.dialogue.active) return
       cooldown -= dt
@@ -216,6 +252,12 @@ function childrenHelp(g: Game, cleanups: (() => void)[]): void {
       plot.claimed = true
       busy = true
       kid.walkTo(plot.x + 0.6, plot.z - 0.8, () => {
+        if (plot.state !== 'destroyed') {
+          // You got there first.
+          plot.claimed = false
+          busy = false
+          return
+        }
         kid.face(plot.x, plot.z)
         g.people.pose(kid, 'kneel')
         void wait(g, 1.2).then(() => {

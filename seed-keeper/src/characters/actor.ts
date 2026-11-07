@@ -24,10 +24,12 @@ export class Actor {
   speed = 0
   walkSpeed = 2.2
   radius = 0.35
+  climbsFences = false
   private target: { x: number; z: number; run: boolean; done?: () => void } | null = null
   private followTarget: { actor: Leader; distance: number; side: number } | null = null
   private faceTarget: { x: number; z: number } | null = null
   private stuck = 0
+  private bestDistance = Infinity
 
   constructor(readonly model: Animated, x: number, z: number, heading = 0) {
     this.position.set(x, groundHeight(x, z), z)
@@ -43,6 +45,7 @@ export class Actor {
     this.followTarget = null
     this.target = { x, z, run, done }
     this.stuck = 0
+    this.bestDistance = Infinity
   }
 
   /** Walk to a point and resolve when there (handy for scripted scenes). */
@@ -112,19 +115,22 @@ export class Actor {
     this.speed += (targetSpeed - this.speed) * Math.min(1, dt * 8)
     if (dx || dz) {
       const step = this.speed * dt
-      const next = moveWithCollision(this.position.x, this.position.z, dx * step, dz * step, this.radius)
-      const moved = Math.hypot(next.x - this.position.x, next.z - this.position.z)
+      const next = moveWithCollision(this.position.x, this.position.z, dx * step, dz * step, this.radius, this.climbsFences)
       this.position.x = next.x
       this.position.z = next.z
-      if (this.target && moved < step * 0.15) {
-        // Can't get there: give up gracefully rather than walking into a wall forever.
+      const remaining = Math.hypot(goal!.x - next.x, goal!.z - next.z)
+      if (this.target && remaining > this.bestDistance - 0.02) {
+        // Not getting any closer: give up gracefully rather than walking into a wall forever.
         this.stuck += dt
         if (this.stuck > 1.2) {
           const done = this.target.done
           this.target = null
           done?.()
         }
-      } else this.stuck = 0
+      } else {
+        this.stuck = 0
+        this.bestDistance = remaining
+      }
       this.turnTowards(Math.atan2(dx, dz), dt)
       this.faceTarget = null
     } else if (this.faceTarget) {

@@ -48,7 +48,7 @@ export function walkable(x: number, z: number, radius: number): boolean {
  * Moves from (x, z) by (dx, dz), sliding along edges instead of stopping dead,
  * and pushes out of round obstacles. Returns the resolved position.
  */
-export function moveWithCollision(x: number, z: number, dx: number, dz: number, radius: number): { x: number; z: number } {
+export function moveWithCollision(x: number, z: number, dx: number, dz: number, radius: number, climbsFences = false): { x: number; z: number } {
   let nx = x + dx
   let nz = z + dz
   if (!walkable(nx, nz, radius)) {
@@ -67,7 +67,7 @@ export function moveWithCollision(x: number, z: number, dx: number, dz: number, 
       nz = o.z + (oz / d) * min
     }
   }
-  for (const sgm of segments) {
+  for (const sgm of climbsFences ? [] : segments) {
     const c = closestOnSegment(sgm, nx, nz)
     const ox = nx - c.x
     const oz = nz - c.z

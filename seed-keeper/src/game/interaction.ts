@@ -74,7 +74,8 @@ export class Interaction {
     let best: { item: Interactable; dist: number } | null = null
     for (const item of this.items) {
       if (!item.hit || item.label() === null) continue
-      const hit = this.raycaster.intersectObjects(item.hit, true)[0]
+      // Raycasts also find invisible meshes (a plot's hidden plant or cover), so skip those.
+      const hit = this.raycaster.intersectObjects(item.hit, true).find((h) => h.object.visible)
       if (hit && (!best || hit.distance < best.dist)) best = { item, dist: hit.distance }
     }
     return best?.item ?? null

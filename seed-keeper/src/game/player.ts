@@ -81,6 +81,11 @@ export class Player {
       this.syncModel(dt)
       return
     }
+    if (this.frozen) {
+      // A tap-to-walk in progress must not carry on (or fire its action) during a scene.
+      this.target = null
+      this.onArrive = null
+    }
     const intent = this.frozen ? { x: 0, y: 0, run: false } : input.moveVector()
     let dx = 0
     let dz = 0

@@ -12,10 +12,10 @@ const CX = W / 2
 const CY = H / 2 + 10
 
 const TOOLS = [
-  { id: 1, name: 'Patch', full: 'Patch Vulnerability', color: '#4ee6c8', cooldown: 0.6, counters: 'Zero-Days' },
-  { id: 2, name: 'Firewall', full: 'Firewall Block', color: '#ff9933', cooldown: 0.8, counters: 'DDoS swarms' },
-  { id: 3, name: 'Verify', full: 'Encrypt / Verify Truth', color: '#7aa2ff', cooldown: 0.3, counters: 'Phishing' },
-  { id: 4, name: 'Quarantine', full: 'Quarantine Bad Action', color: '#ff6b9d', cooldown: 0.45, counters: 'Malware & Bullying' },
+  { id: 1, name: 'Patch', done: 'Patched', full: 'Patch Vulnerability', color: '#4ee6c8', cooldown: 0.6, counters: 'Zero-Days' },
+  { id: 2, name: 'Firewall', done: 'Firewalled', full: 'Firewall Block', color: '#ff9933', cooldown: 0.8, counters: 'DDoS swarms' },
+  { id: 3, name: 'Verify', done: 'Verified', full: 'Encrypt / Verify Truth', color: '#7aa2ff', cooldown: 0.3, counters: 'Phishing' },
+  { id: 4, name: 'Quarantine', done: 'Quarantined', full: 'Quarantine Bad Action', color: '#ff6b9d', cooldown: 0.45, counters: 'Malware & Bullying' },
 ]
 
 const THREATS = {
@@ -146,7 +146,7 @@ export default function CyberDharma({ paused, onHud, onGameOver, shake }) {
       s.neutralized++
       const pts = Math.round(pk.def.points * comboMult(s.combo))
       s.score += pts
-      s.floaters.add(`+${pts} ${TOOLS[ti].name}ed ${pk.def.vice}`, pk.x, pk.y - 24, TOOLS[ti].color, 16)
+      s.floaters.add(`+${pts} ${TOOLS[ti].done} ${pk.def.vice}`, pk.x, pk.y - 24, TOOLS[ti].color, 16)
       sfx.zap()
     } else {
       s.score = Math.max(0, s.score - 5)

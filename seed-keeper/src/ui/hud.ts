@@ -11,6 +11,7 @@ export class Hud {
   private readonly fruitValue: HTMLElement
   private readonly bannerEl: HTMLElement
   private bannerTimer = 0
+  private promptHtml = ''
   private readonly verseCaption: HTMLElement
   private readonly verseTop: HTMLElement
   private readonly tools: HTMLElement
@@ -91,7 +92,11 @@ export class Hud {
       this.prompt.classList.add('hidden')
       return
     }
-    this.prompt.innerHTML = isTouch ? label : `<kbd>${key}</kbd> ${label}`
+    const html = isTouch ? label : `<kbd>${key}</kbd> ${label}`
+    if (html !== this.promptHtml) {
+      this.promptHtml = html
+      this.prompt.innerHTML = html
+    }
     this.prompt.classList.remove('hidden')
   }
 

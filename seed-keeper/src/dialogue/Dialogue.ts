@@ -13,6 +13,8 @@ export class Dialogue {
   readonly box: DialogueBox
   private depth = 0
   private chain: Promise<unknown> = Promise.resolve()
+  /** What to go back to afterwards, so a conversation inside a locked scene doesn't unlock it. */
+  private before = { frozen: false, interaction: true, override: null as Game['follow']['override'] }
 
   constructor(private readonly game: Game) {
     this.box = new DialogueBox(game.ui)
@@ -27,6 +29,7 @@ export class Dialogue {
   private begin(partner?: Actor) {
     if (this.depth++ > 0) return
     const g = this.game
+    this.before = { frozen: g.player.frozen, interaction: g.interaction.enabled, override: g.follow.override }
     g.player.frozen = true
     g.interaction.enabled = false
     g.hud.setPrompt(null)
@@ -38,7 +41,9 @@ export class Dialogue {
       const q = partner.position
       const mid = new Vector3((p.x + q.x) / 2, (p.y + q.y) / 2 + 1.1, (p.z + q.z) / 2)
       const side = new Vector3(q.z - p.z, 0, -(q.x - p.x)).normalize()
-      g.follow.override = { position: mid.clone().add(side.multiplyScalar(4.2)).add(new Vector3(0, 1.6, 0)), lookAt: mid }
+      // Pull back further when they're far apart, so both stay in frame.
+      const apart = Math.hypot(q.x - p.x, q.z - p.z)
+      g.follow.override = { position: mid.clone().add(side.multiplyScalar(Math.max(4.2, apart * 0.9))).add(new Vector3(0, 1.6 + apart * 0.15, 0)), lookAt: mid }
     }
   }
 
@@ -47,9 +52,9 @@ export class Dialogue {
     const g = this.game
     this.box.hide()
     stopSpeaking()
-    g.player.frozen = false
-    g.interaction.enabled = true
-    g.follow.override = null
+    g.player.frozen = this.before.frozen
+    g.interaction.enabled = this.before.interaction
+    g.follow.override = this.before.override
   }
 
   private showLine(line: Line): Promise<void> {

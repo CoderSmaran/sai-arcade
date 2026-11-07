@@ -29,11 +29,12 @@ export interface Shot {
 
 /** A simple cinematic camera move through a list of shots, then control returns to the player. */
 export async function cameraPath(game: Game, shots: Shot[]): Promise<void> {
+  const wasFrozen = game.player.frozen
   game.player.frozen = true
   for (const shot of shots) {
     game.follow.override = { position: new Vector3(...shot.position), lookAt: new Vector3(...shot.lookAt) }
     await wait(game, shot.seconds)
   }
   game.follow.override = null
-  game.player.frozen = false
+  game.player.frozen = wasFrozen
 }

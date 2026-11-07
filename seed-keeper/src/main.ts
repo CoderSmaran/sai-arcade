@@ -4,6 +4,7 @@ import type { Mode } from './game/GameState'
 import { playDay } from './levels/day'
 import { chooseLevel } from './ui/levelSelect'
 import { showEndScreen } from './ui/finale'
+import { audio } from './engine/audio'
 
 /**
  * The Seed Keeper — entry point.
@@ -15,6 +16,8 @@ const game = new Game()
 const params = new URLSearchParams(location.search)
 if (params.has('debug')) (window as unknown as { game: Game }).game = game
 game.start()
+// Browsers only allow sound after a user gesture; the level menu is usually the first click.
+window.addEventListener('pointerdown', () => audio.unlock(), { once: true })
 
 async function run(): Promise<void> {
   const fromUrl = params.get('mode')
@@ -27,10 +30,10 @@ async function run(): Promise<void> {
     game.state.ending,
     mode,
     () => {
-      location.search = `?mode=${mode}`
+      location.assign(`${location.pathname}?mode=${mode}`)
     },
     () => {
-      location.search = ''
+      location.assign(location.pathname)
     },
   )
 }

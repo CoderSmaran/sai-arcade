@@ -210,8 +210,12 @@ export class Game {
       position: new Vector3(plot.x, 0, plot.z),
       radius: 0.85,
       hit: [plot.group],
+      // A dead plant wins over watering a neighbour, so "Replant" is what you're offered.
+      get priority() {
+        return plot.state === 'destroyed' ? 1 : 0
+      },
       label: () => {
-        if (!this.gardeningEnabled || plot.claimed) return null
+        if (!this.gardeningEnabled) return null
         const action = plot.action(this.garden.storm, this.garden.harvest)
         return action ? ACTION_LABEL[action] : null
       },
@@ -238,7 +242,11 @@ export class Game {
           audio.sad()
           return
         }
+        plot.claimed = true // the children leave this plot to you
         this.player.perform('kneel', 0.9, at, () => {
+          plot.claimed = false
+          // A child may have got here first: don't replant it again mid-growth.
+          if (plot.state !== 'empty' && plot.state !== 'destroyed') return
           // One tap plants the seed and waters it.
           plot.plantSeed()
           plot.waterIt()
@@ -322,9 +330,20 @@ export class Game {
           const p = this.player.position
           const d = Math.hypot(item.position.x - p.x, item.position.z - p.z)
           const stop = (item.radius + GARDEN.reach * 0.6) / d
-          this.player.walkTo(new Vector3(item.position.x - (item.position.x - p.x) * stop, 0, item.position.z - (item.position.z - p.z) * stop), () => {
+          const arrive = () => {
             if (this.interaction.inReach(item, this.player.position) && item.label()) item.act()
-          })
+          }
+          const f = WORLD.garden
+          const half = f.spacing * 2.5 + 0.8
+          const inField = (px: number, pz: number) => Math.abs(px - f.x) < half && Math.abs(pz - f.z) < half
+          if (inField(item.position.x, item.position.z) && !inField(p.x, p.z)) {
+            // Outside the fence: go round through the gate, then on to the plot.
+            this.player.walkTo(new Vector3(f.x, 0, f.z - half - 0.9), () =>
+              this.player.walkTo(new Vector3(f.x, 0, f.z - half + 0.9), () => this.player.walkTo(new Vector3(item.position.x, 0, item.position.z - item.radius - GARDEN.reach * 0.6), arrive)),
+            )
+          } else {
+            this.player.walkTo(new Vector3(item.position.x - (item.position.x - p.x) * stop, 0, item.position.z - (item.position.z - p.z) * stop), arrive)
+          }
         }
         return
       }
@@ -346,10 +365,19 @@ export class Game {
     bar.innerHTML = '<button type="button" title="How to play (H)" aria-label="How to play">❓</button><button type="button" title="Map (M)" aria-label="Map">🗺️</button>'
     this.ui.appendChild(bar)
     const [helpBtn, mapBtn] = bar.querySelectorAll('button')
-    helpBtn.addEventListener('click', () => this.help.toggle())
-    mapBtn.addEventListener('click', () => this.minimap.toggleBig())
+    // Drop focus after clicking, so Space (use) doesn't press the button again.
+    helpBtn.addEventListener('click', () => {
+      helpBtn.blur()
+      this.help.toggle()
+    })
+    mapBtn.addEventListener('click', () => {
+      mapBtn.blur()
+      this.minimap.toggleBig()
+    })
     window.addEventListener('keydown', (e) => {
       if (this.dialogue?.active) return
+      const target = e.target as HTMLElement | null
+      if (target && (target.tagName === 'TEXTAREA' || target.tagName === 'INPUT')) return
       if (e.code === 'KeyH') this.help.toggle()
       if (e.code === 'KeyM') this.minimap.toggleBig()
       if (e.code === 'Escape') {
@@ -398,7 +426,9 @@ export class Game {
 
   private frame(time: number): void {
     this.timer.update(time)
-    const dt = Math.min(0.05, this.timer.getDelta()) * this.timeScale
+    // Everything pauses (timers included) while the help panel or big map is open.
+    const elapsed = Math.min(0.05, this.timer.getDelta()) * this.timeScale
+    const dt = this.panelOpen ? 0 : elapsed
     this.lastDt = dt
     shaderTime.value += dt
     setSaturation(grade.value + (this.targetSaturation - grade.value) * Math.min(1, dt * 0.8))
@@ -406,10 +436,7 @@ export class Game {
 
     const orbit = this.input.consumeOrbit()
     this.follow.orbit(orbit.dx, orbit.dy, orbit.zoom)
-    const panelFreeze = this.panelOpen && !this.player.frozen
-    if (panelFreeze) this.player.frozen = true
     this.player.update(dt, this.input, this.follow.yaw)
-    if (panelFreeze) this.player.frozen = false
     this.kapiBrain.update(dt)
     this.people.update(dt)
     this.garden.update(dt)

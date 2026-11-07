@@ -234,6 +234,7 @@ export class Plot {
           if (Math.random() < chance) {
             this.state = 'sprouting'
             this.timer = 0
+            this.sprout.scale.setScalar(0.01)
             emit('sprouted', this)
           } else {
             this.state = 'planted'
@@ -285,7 +286,7 @@ export class Plot {
         break
     }
     // Gentle sway for living plants
-    if (this.plant.visible) this.plant.rotation.z = Math.sin(this.timer * 1.3 + this.x) * 0.04
+    if (this.plant.visible && this.state !== 'destroyed') this.plant.rotation.z = Math.sin(this.timer * 1.3 + this.x) * 0.04
     this.refreshIcon()
   }
 

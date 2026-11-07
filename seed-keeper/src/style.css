@@ -557,3 +557,19 @@ html, body {
 }
 .verse-top cite { color: #9a4d16; }
 @media (max-width: 600px) { .verse-top { top: 104px; left: 12px; transform: none; width: calc(100% - 140px); font-size: 13px; } .verse-caption { bottom: 18%; } }
+
+/* ---------- Layout fixes ---------- */
+/* The Sai Arcade / Seed Keeper switch stays reachable above every full-screen panel. */
+.experience-switch { z-index: 40; }
+/* Tall screens scroll from the top, so nothing (the verse, or a Continue button) can be cut off on a phone. */
+.level-select, .intro-screen, .verse, .end-screen { display: flex; overflow-y: auto; padding-top: 64px; }
+.level-inner, .intro-inner, .verse-inner, .end-inner { margin: auto; }
+.verse-top { top: calc(max(64px, calc(env(safe-area-inset-top) + 56px)) + 66px); }
+@media (max-width: 600px) {
+  /* Stack the phone HUD so nothing sits on top of the switch. */
+  .hud-card.fruit { top: calc(max(12px, env(safe-area-inset-top)) + 48px); left: 12px; }
+  .objective { top: calc(max(12px, env(safe-area-inset-top)) + 104px); }
+  .minimap { top: calc(max(12px, env(safe-area-inset-top)) + 170px); }
+  .verse-top { top: calc(max(12px, env(safe-area-inset-top)) + 170px); }
+  .verse-ribbon { top: calc(max(12px, env(safe-area-inset-top)) + 290px); }
+}

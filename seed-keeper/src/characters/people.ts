@@ -52,6 +52,7 @@ export class People {
     this.kapi = add(new Actor(this.kapiModel, g.x + 1, g.z - 10))
     this.kapi.walkSpeed = 3.6
     this.kapi.radius = 0.25
+    this.kapi.climbsFences = true
 
     const ravi = createRavi()
     const meena = createMeena()
