@@ -21,7 +21,7 @@ const LEVELS: { mode: Mode; emoji: string; name: string; who: string; text: stri
     emoji: '🕉️',
     name: 'Seeker',
     who: 'For adults and deeper players',
-    text: 'Everything in Gardener, plus inner thoughts, the verse in Sanskrit, a note on Arjuna\'s dilemma, and a closing journal question.',
+    text: 'Everything in Gardener, plus inner thoughts, the verse in Sanskrit, a note on Arjuna\'s dilemma, and a closing question to think about.',
   },
 ]
 

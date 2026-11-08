@@ -3,7 +3,7 @@ import type { Line } from './types'
 /**
  * All dialogue for the one-day story. Every line has a version per level (age mode):
  * Little Sprouts (young kids) = very short, warm sentences; Gardener (teens) = real choices;
- * Seeker (adults) = adds inner thoughts, Arjuna's story and a journal question.
+ * Seeker (adults) = adds inner thoughts, Arjuna's story and a closing question.
  * The game has one message, Bhagavad Gita 2.47, shown at the end.
  */
 
@@ -48,7 +48,7 @@ export const STORY = {
   },
 }
 
-/** A short reflection for Gardener, and a journal question for Seeker, shown on the end screen. */
+/** A short reflection for Gardener, and a deeper question for Seeker, shown on the end screen. */
 export const REFLECTION = {
   gardener: 'When did you last quit something because the result wasn\'t guaranteed?',
   seeker: 'What would you do even if no one rewarded you for it?',

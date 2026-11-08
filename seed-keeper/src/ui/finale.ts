@@ -84,7 +84,7 @@ export function showVerse(ui: HTMLElement, mode: Mode): Promise<void> {
   })
 }
 
-/** After the ending: a reflection (Gardener) or journal question (Seeker), then play again or pick another level. */
+/** After the ending: a question to think about (Gardener and Seeker), then play again or pick another level. */
 export function showEndScreen(ui: HTMLElement, ending: Ending, mode: Mode, onPlayAgain: () => void, onChooseLevel: () => void): void {
   const el = document.createElement('div')
   el.className = 'end-screen'
@@ -92,7 +92,7 @@ export function showEndScreen(ui: HTMLElement, ending: Ending, mode: Mode, onPla
     ? '<p class="end-note">⭐ You\'re a Seed Keeper! Do your best, then let it go.</p>'
     : mode === 'gardener'
       ? `<p class="end-reflect"><b>Think about it:</b> ${REFLECTION.gardener}</p>`
-      : `<label class="end-reflect"><b>Your journal:</b> ${REFLECTION.seeker}<textarea rows="3" placeholder="Write a thought (it stays on this device)…"></textarea></label>`
+      : `<p class="end-reflect"><b>Think about it:</b> ${REFLECTION.seeker}</p>`
   el.innerHTML = `
     <div class="end-inner">
       <div class="title-kicker">The End</div>
@@ -105,23 +105,10 @@ export function showEndScreen(ui: HTMLElement, ending: Ending, mode: Mode, onPla
       <blockquote class="verse-line">“${VERSE.english}”<cite>— ${VERSE.reference}</cite></blockquote>
     </div>`
   ui.appendChild(el)
-  const journal = el.querySelector('textarea')
-  const saveJournal = () => {
-    if (!journal?.value.trim()) return
-    try {
-      const all = JSON.parse(localStorage.getItem('seedKeeper:journal') ?? '[]') as { text: string; date: string }[]
-      all.push({ text: journal.value.trim(), date: new Date().toISOString() })
-      localStorage.setItem('seedKeeper:journal', JSON.stringify(all.slice(-30)))
-    } catch {
-      // not saved
-    }
-  }
   el.querySelector('[data-again]')!.addEventListener('click', () => {
-    saveJournal()
     onPlayAgain()
   })
   el.querySelector('[data-choose]')!.addEventListener('click', () => {
-    saveJournal()
     onChooseLevel()
   })
 }
