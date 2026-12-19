@@ -12,11 +12,11 @@ const WATER_Y = 150
 const ROUND_SECONDS = 60
 
 const VALUES = [
-  { label: 'Sathya', sub: 'Truth', points: 25, color: '#ffd166', cheer: 'Truth shines!' },
-  { label: 'Dharma', sub: 'Righteousness', points: 20, color: '#ffb347', cheer: 'Walk the right path!' },
-  { label: 'Shanti', sub: 'Peace', points: 15, color: '#9be7ff', cheer: 'Peace within!' },
-  { label: 'Prema', sub: 'Love', points: 20, color: '#ff9ecf', cheer: 'Love all, serve all!' },
-  { label: 'Ahimsa', sub: 'Non-Violence', points: 10, color: '#b8f2a5', cheer: 'Gentle strength!' },
+  { label: 'Truth', points: 25, color: '#ffd166', cheer: 'Truth shines!' },
+  { label: 'Righteousness', points: 20, color: '#ffb347', cheer: 'Walk the right path!' },
+  { label: 'Peace', points: 15, color: '#9be7ff', cheer: 'Peace within!' },
+  { label: 'Love', points: 20, color: '#ff9ecf', cheer: 'Love all, serve all!' },
+  { label: 'Non-Violence', points: 10, color: '#b8f2a5', cheer: 'Gentle strength!' },
 ]
 const JUNK = [
   { label: 'Ego', color: '#4a4560' },
@@ -388,6 +388,7 @@ function drawFish(ctx, f, t) {
     }
   }
   ctx.restore()
-  label(ctx, f.kind.label, f.x, f.y + (f.good ? 2 : 2), { size: 12, color: f.good ? '#2a1b5e' : '#f1e9ff', shadow: f.good ? null : 'rgba(0,0,0,.6)' })
-  if (f.good) label(ctx, f.kind.sub, f.x, f.y + f.size + 10, { size: 11, color: '#fff7d6' })
+  // Shrink long names (e.g. "Righteousness") so they fit inside the fish's body.
+  const textSize = Math.max(9, Math.min(12, Math.floor((r * 2.7) / (f.kind.label.length * 0.6))))
+  label(ctx, f.kind.label, f.x, f.y + 2, { size: textSize, color: f.good ? '#2a1b5e' : '#f1e9ff', shadow: f.good ? null : 'rgba(0,0,0,.6)' })
 }
